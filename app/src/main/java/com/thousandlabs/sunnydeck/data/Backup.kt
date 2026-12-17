@@ -17,6 +17,12 @@ object Backup {
                 zip.putNextEntry(ZipEntry("settings.json"))
                 zip.write(prefsToJson(ctx).toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
+                val home = File(ctx.filesDir, "home_layout.json")
+                if (home.exists()) {
+                    zip.putNextEntry(ZipEntry("home_layout.json"))
+                    home.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
                 WallpaperStore.files(ctx).forEach { f ->
                     zip.putNextEntry(ZipEntry("wallpapers/${f.name}"))
                     f.inputStream().use { it.copyTo(zip) }
@@ -32,16 +38,19 @@ object Backup {
         val tmp = File(ctx.cacheDir, "restore").apply { deleteRecursively(); mkdirs() }
         try {
             var settings: String? = null
+            var home: ByteArray? = null
             ctx.contentResolver.openInputStream(uri)?.use { ins ->
                 ZipInputStream(ins).use { zip ->
                     var entry = zip.nextEntry
                     while (entry != null) {
                         if (!entry.isDirectory) {
-                            if (entry.name == "settings.json") {
+                            if (entry.name == "home_layout.json") {
+                                home = zip.readBytes()
+                            } else if (entry.name == "settings.json") {
                                 settings = zip.readBytes().toString(Charsets.UTF_8)
                             } else if (entry.name.startsWith("wallpapers/")) {
                                 val name = File(entry.name).name
-                                if (name.endsWith(".jpg")) {
+                                if (name.endsWith(".jpg") || name.endsWith(".gif") || name.endsWith(".mp4")) {
                                     File(tmp, name).outputStream().use { zip.copyTo(it) }
                                 }
                             }
@@ -52,6 +61,7 @@ object Backup {
             }
             val json = settings ?: return false
             applyJson(ctx, json)
+            home?.let { File(ctx.filesDir, "home_layout.json").writeBytes(it) }
             val dir = WallpaperStore.dir(ctx)
             dir.listFiles()?.forEach { it.delete() }
             tmp.listFiles()?.forEach { it.copyTo(File(dir, it.name), overwrite = true) }

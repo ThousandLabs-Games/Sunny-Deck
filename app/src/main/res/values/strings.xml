@@ -3,5 +3,6 @@
     <string name="app_name">Sunny Deck</string>
     <string name="home_name">Sunny Deck Accueil</string>
     <string name="wallpaper_desc">Fond d\'écran animé Sunny Deck, à partir de vos visuels.</string>
-    <string name="kb_subtype">Français (AZERTY)</string>
+    <string name="wallpaper_video_desc">Fond d\'écran vidéo Sunny Deck, à partir de vos vidéos.</string>
+    <string name="lock_service_desc">Permet uniquement de verrouiller l\'écran par un double appui sur l\'accueil Sunny Deck. Aucune donnée n\'est lue.</string>
 </resources>

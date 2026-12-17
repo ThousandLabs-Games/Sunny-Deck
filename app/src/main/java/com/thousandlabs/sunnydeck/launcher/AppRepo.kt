@@ -16,6 +16,7 @@ data class AppEntry(
     val label: String,
     val pkg: String,
     val component: ComponentName,
+    val category: String = "Autres",
 )
 
 object AppRepo {
@@ -26,8 +27,20 @@ object AppRepo {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(intent, 0).map { ri ->
             val cn = ComponentName(ri.activityInfo.packageName, ri.activityInfo.name)
-            AppEntry(cn.flattenToShortString(), ri.loadLabel(pm).toString(), cn.packageName, cn)
+            AppEntry(cn.flattenToShortString(), ri.loadLabel(pm).toString(), cn.packageName, cn, categoryOf(ri.activityInfo.applicationInfo))
         }.distinctBy { it.key }.sortedBy { it.label.lowercase() }
+    }
+
+    private fun categoryOf(ai: android.content.pm.ApplicationInfo): String = when (ai.category) {
+        android.content.pm.ApplicationInfo.CATEGORY_GAME -> "Jeux"
+        android.content.pm.ApplicationInfo.CATEGORY_SOCIAL -> "Communication"
+        android.content.pm.ApplicationInfo.CATEGORY_AUDIO -> "Musique"
+        android.content.pm.ApplicationInfo.CATEGORY_VIDEO -> "Divertissement"
+        android.content.pm.ApplicationInfo.CATEGORY_IMAGE -> "Photographie"
+        android.content.pm.ApplicationInfo.CATEGORY_NEWS -> "Actualités et lecture"
+        android.content.pm.ApplicationInfo.CATEGORY_MAPS -> "Cartes"
+        android.content.pm.ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Productivité"
+        else -> "Autres"
     }
 
     /** Dock proposé au premier lancement : téléphone, messages, navigateur, appareil photo. */

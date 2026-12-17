@@ -40,7 +40,7 @@ import com.thousandlabs.sunnydeck.ui.SunnyColors
 import com.thousandlabs.sunnydeck.ui.SunnyTheme
 import com.thousandlabs.sunnydeck.ui.WallpaperScreen
 import com.thousandlabs.sunnydeck.ui.WidgetsScreen
-import com.thousandlabs.sunnydeck.ui.KeyboardScreen
+import com.thousandlabs.sunnydeck.ui.GboardScreen
 import com.thousandlabs.sunnydeck.ui.FloatingScreen
 
 enum class Screen(val title: String) {
@@ -48,7 +48,7 @@ enum class Screen(val title: String) {
     LAUNCHER("Écran d'accueil et icônes"),
     WALLPAPER("Fond d'écran animé"),
     WIDGETS("Widgets"),
-    KEYBOARD("Claviers à thème"),
+    KEYBOARD("Thèmes de clavier"),
     FLOATING("Éléments flottants"),
     BACKGROUND("Fonctionnement en arrière-plan"),
     BACKUP("Sauvegarde"),
@@ -66,7 +66,11 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        val start = if (intent?.getStringExtra(EXTRA_SCREEN) == "wallpaper") Screen.WALLPAPER else Screen.HUB
+        val start = when (intent?.getStringExtra(EXTRA_SCREEN)) {
+            "wallpaper" -> Screen.WALLPAPER
+            "launcher" -> Screen.LAUNCHER
+            else -> Screen.HUB
+        }
         setContent {
             SunnyTheme {
                 SunnyApp(start, resumeTick.intValue)
@@ -118,7 +122,7 @@ private fun SunnyApp(start: Screen, tick: Int) {
                 Screen.LAUNCHER -> LauncherScreen(tick)
                 Screen.WALLPAPER -> WallpaperScreen(tick)
                 Screen.WIDGETS -> WidgetsScreen()
-                Screen.KEYBOARD -> KeyboardScreen(tick)
+                Screen.KEYBOARD -> GboardScreen()
                 Screen.FLOATING -> FloatingScreen(tick)
                 Screen.BACKGROUND -> BackgroundScreen(tick)
                 Screen.BACKUP -> BackupScreen()

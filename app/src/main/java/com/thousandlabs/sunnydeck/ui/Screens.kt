@@ -99,7 +99,6 @@ fun HubScreen(tick: Int, updater: Updater, go: (Screen) -> Unit) {
     val homeActive = remember(tick) { SystemActions.isDefaultHome(ctx) }
     val wallpaperActive = remember(tick) { SystemActions.isLiveWallpaperActive(ctx) }
     val batteryOk = remember(tick) { SystemActions.isBatteryExempt(ctx) }
-    val keyboardOn = remember(tick) { ModuleStatus.keyboardSelected(ctx) }
     val floatingOn = com.thousandlabs.sunnydeck.floating.FloatingService.running
 
     LazyColumn(
@@ -129,13 +128,8 @@ fun HubScreen(tick: Int, updater: Updater, go: (Screen) -> Unit) {
                 if (wallpaperActive) "Actif" else "Inactif", active = wallpaperActive,
             ) { go(Screen.WALLPAPER) }
         }
-        item { ModuleCard(Icons.Outlined.Widgets, "Widgets", "Accueil Sunny Deck et accueil HiOS") { go(Screen.WIDGETS) } }
-        item {
-            ModuleCard(
-                Icons.Outlined.Keyboard, "Claviers à thème",
-                if (keyboardOn) "Actif" else "Inactif", active = keyboardOn,
-            ) { go(Screen.KEYBOARD) }
-        }
+        item { ModuleCard(Icons.Outlined.Widgets, "Widgets", "Aperçus, accueil Sunny Deck et accueil HiOS") { go(Screen.WIDGETS) } }
+        item { ModuleCard(Icons.Outlined.Keyboard, "Thèmes de clavier", "Images One Piece pour Gboard") { go(Screen.KEYBOARD) } }
         item {
             ModuleCard(
                 Icons.Outlined.PictureInPictureAlt, "Éléments flottants",
@@ -194,10 +188,22 @@ fun LauncherScreen(tick: Int) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs.get(ctx) }
     val active = remember(tick) { SystemActions.isDefaultHome(ctx) }
+    val badgesAllowed = remember(tick) { com.thousandlabs.sunnydeck.launcher.BadgeService.enabled(ctx) }
+    val lockAllowed = remember(tick) { com.thousandlabs.sunnydeck.launcher.LockService.enabled(ctx) }
     var columns by remember { mutableIntStateOf(prefs.getInt(Prefs.COLUMNS, 4)) }
-    var iconStyle by remember { mutableIntStateOf(prefs.getInt(Prefs.ICON_STYLE, 1)) }
-    var showClock by remember { mutableStateOf(prefs.getBoolean(Prefs.SHOW_CLOCK, true)) }
+    var rows by remember { mutableIntStateOf(prefs.getInt(Prefs.GRID_ROWS, 6)) }
+    var iconSize by remember { mutableIntStateOf(prefs.getInt(Prefs.ICON_SIZE, 1)) }
+    var iconStyle by remember { mutableIntStateOf(prefs.getInt(Prefs.ICON_STYLE, 0)) }
+    var labels by remember { mutableStateOf(prefs.getBoolean(Prefs.SHOW_LABELS, true)) }
     var swipe by remember { mutableStateOf(prefs.getBoolean(Prefs.SWIPE_DOWN_NOTIF, true)) }
+    var badges by remember { mutableStateOf(prefs.getBoolean(Prefs.BADGES, true)) }
+    var doubleTap by remember { mutableStateOf(prefs.getBoolean(Prefs.DOUBLE_TAP_LOCK, false)) }
+    var autoAdd by remember { mutableStateOf(prefs.getBoolean(Prefs.AUTO_ADD, true)) }
+    var lockLayout by remember { mutableStateOf(prefs.getBoolean(Prefs.LOCK_LAYOUT, false)) }
+    var hidden by remember { mutableStateOf(Prefs.list(prefs, Prefs.HIDDEN_APPS)) }
+    val labelsByKey = remember(hidden) {
+        com.thousandlabs.sunnydeck.launcher.AppRepo.load(ctx).associate { it.key to it.label }
+    }
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
 
     Column(
@@ -206,10 +212,14 @@ fun LauncherScreen(tick: Int) {
     ) {
         InfoCard(
             if (active) "Actif" else "Inactif",
-            if (active) "Sunny Deck est votre écran d'accueil."
-            else "Sunny Deck n'est pas encore votre écran d'accueil.",
+            if (active) "Sunny Deck est votre écran d'accueil. Votre accueil HiOS reste intact : vous pouvez y revenir à tout moment."
+            else "Essayez d'abord l'aperçu : il ouvre l'accueil Sunny Deck sans rien changer à votre téléphone.",
             highlight = active,
         )
+        OutlinedButton(
+            onClick = { SystemActions.start(ctx, android.content.Intent(ctx, com.thousandlabs.sunnydeck.launcher.HomeActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Aperçu de l'accueil Sunny Deck") }
         Button(
             onClick = {
                 var asked = false
@@ -225,175 +235,73 @@ fun LauncherScreen(tick: Int) {
             modifier = Modifier.fillMaxWidth(),
         ) { Text(if (active) "Changer d'écran d'accueil" else "Définir comme écran d'accueil") }
         Text(
-            "Pour revenir à l'accueil d'origine, ouvrez la même page et choisissez le lanceur HiOS.",
+            "Pour revenir à l'accueil HiOS : Réglages du téléphone, Applications par défaut, Application d'accueil, puis le lanceur HiOS.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        SectionTitle("Affichage")
+        SectionTitle("Grille et icônes")
         ChoiceRow("Colonnes", listOf(4 to "4", 5 to "5"), columns) {
             columns = it
             prefs.edit().putInt(Prefs.COLUMNS, it).apply()
         }
-        ChoiceRow("Style des icônes", listOf(1 to "Médaillon doré", 0 to "D'origine"), iconStyle) {
+        ChoiceRow("Lignes", listOf(5 to "5", 6 to "6", 7 to "7"), rows) {
+            rows = it
+            prefs.edit().putInt(Prefs.GRID_ROWS, it).apply()
+        }
+        ChoiceRow("Taille des icônes", listOf(0 to "Petite", 1 to "Normale", 2 to "Grande"), iconSize) {
+            iconSize = it
+            prefs.edit().putInt(Prefs.ICON_SIZE, it).apply()
+        }
+        ChoiceRow("Style des icônes", listOf(0 to "D'origine", 1 to "Médaillon doré"), iconStyle) {
             iconStyle = it
             prefs.edit().putInt(Prefs.ICON_STYLE, it).apply()
         }
-        SwitchRow("Afficher l'horloge", "Heure et date en haut de l'écran", showClock) {
-            showClock = it
-            prefs.edit().putBoolean(Prefs.SHOW_CLOCK, it).apply()
+        SwitchRow("Afficher le nom des applis", null, labels) {
+            labels = it
+            prefs.edit().putBoolean(Prefs.SHOW_LABELS, it).apply()
         }
-        SwitchRow("Glisser vers le bas", "Ouvre le volet des notifications, si HiOS le permet", swipe) {
+
+        SectionTitle("Comportement")
+        SwitchRow("Pastilles de notifications", if (badges && !badgesAllowed) "Autorisation à donner : touchez ici" else "Nombre de notifications sur les icônes", badges) {
+            badges = it
+            prefs.edit().putBoolean(Prefs.BADGES, it).apply()
+            if (it && !badgesAllowed) com.thousandlabs.sunnydeck.launcher.BadgeService.openSettings(ctx)
+        }
+        SwitchRow("Double appui pour verrouiller l'écran", if (doubleTap && !lockAllowed) "Activez Sunny Deck dans Accessibilité" else null, doubleTap) {
+            doubleTap = it
+            prefs.edit().putBoolean(Prefs.DOUBLE_TAP_LOCK, it).apply()
+            if (it && !lockAllowed) com.thousandlabs.sunnydeck.launcher.LockService.openSettings(ctx)
+        }
+        SwitchRow("Glisser vers le bas : notifications", null, swipe) {
             swipe = it
             prefs.edit().putBoolean(Prefs.SWIPE_DOWN_NOTIF, it).apply()
         }
-    }
-}
-
-// ---------------------------------------------------------------- Fond d'écran animé
-
-@Composable
-fun WallpaperScreen(tick: Int) {
-    val ctx = LocalContext.current
-    val prefs = remember { Prefs.get(ctx) }
-    val scope = rememberCoroutineScope()
-    val active = remember(tick) { SystemActions.isLiveWallpaperActive(ctx) }
-    var files by remember { mutableStateOf(WallpaperStore.files(ctx)) }
-    var importing by remember { mutableStateOf<String?>(null) }
-    var toDelete by remember { mutableStateOf<File?>(null) }
-    var interval by remember { mutableIntStateOf(prefs.getInt(Prefs.WP_INTERVAL, 30)) }
-    var shuffle by remember { mutableStateOf(prefs.getBoolean(Prefs.WP_SHUFFLE, true)) }
-    var motion by remember { mutableStateOf(prefs.getBoolean(Prefs.WP_MOTION, true)) }
-    var parallax by remember { mutableStateOf(prefs.getBoolean(Prefs.WP_PARALLAX, true)) }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(30)) { uris ->
-        if (uris.isNotEmpty()) {
-            scope.launch {
-                var ok = 0
-                uris.forEachIndexed { i, uri ->
-                    importing = "Importation ${i + 1} sur ${uris.size}"
-                    if (withContext(Dispatchers.IO) { WallpaperStore.import(ctx, uri, i) }) ok++
-                }
-                importing = null
-                files = WallpaperStore.files(ctx)
-                WallpaperStore.notifyChanged(ctx)
-                Toast.makeText(ctx, "$ok visuel(s) importé(s)", Toast.LENGTH_SHORT).show()
-            }
+        SwitchRow("Ajouter les nouvelles applis à l'accueil", null, autoAdd) {
+            autoAdd = it
+            prefs.edit().putBoolean(Prefs.AUTO_ADD, it).apply()
         }
-    }
-
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                InfoCard(
-                    if (active) "Actif" else "Inactif",
-                    if (active) "Le fond animé Sunny Deck est appliqué."
-                    else "Appliquez le fond animé pour le voir sur votre écran d'accueil. Si HiOS le propose, choisissez aussi l'écran de verrouillage.",
-                    highlight = active,
-                )
-                Button(onClick = { SystemActions.applyLiveWallpaper(ctx) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (active) "Appliquer de nouveau" else "Appliquer le fond animé")
-                }
-                OutlinedButton(
-                    onClick = {
-                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
-                    enabled = importing == null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Outlined.AddPhotoAlternate, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(importing ?: "Importer des visuels")
-                }
-                Text(
-                    "Les visuels sont recadrés automatiquement au format de l'écran. Vos fichiers d'origine ne sont pas modifiés.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                SectionTitle("Animation")
-                ChoiceRow(
-                    "Changer de visuel toutes les",
-                    listOf(10 to "10 s", 30 to "30 s", 60 to "1 min", 300 to "5 min", 900 to "15 min"),
-                    interval,
-                ) {
-                    interval = it
-                    prefs.edit().putInt(Prefs.WP_INTERVAL, it).apply()
-                }
-                SwitchRow("Ordre aléatoire", null, shuffle) {
-                    shuffle = it
-                    prefs.edit().putBoolean(Prefs.WP_SHUFFLE, it).apply()
-                }
-                SwitchRow("Mouvement lent", "Zoom et déplacement doux. Désactivez pour économiser la batterie.", motion) {
-                    motion = it
-                    prefs.edit().putBoolean(Prefs.WP_MOTION, it).apply()
-                }
-                SwitchRow("Effet de profondeur", "Le visuel suit le défilement des pages d'accueil", parallax) {
-                    parallax = it
-                    prefs.edit().putBoolean(Prefs.WP_PARALLAX, it).apply()
-                }
-                SectionTitle("Vos visuels (${files.size})")
-                if (files.isEmpty()) {
-                    Text(
-                        "Aucun visuel pour le moment. Un décor marin animé s'affiche en attendant.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+        SwitchRow("Verrouiller la disposition", "Empêche les déplacements et suppressions par erreur", lockLayout) {
+            lockLayout = it
+            prefs.edit().putBoolean(Prefs.LOCK_LAYOUT, it).apply()
         }
-        items(files, key = { it.name }) { f -> Thumbnail(f) { toDelete = f } }
-    }
 
-    val pending = toDelete
-    if (pending != null) {
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            title = { Text("Retirer ce visuel ?") },
-            text = { Text("Il sera retiré du fond animé. L'image d'origine reste sur votre téléphone.") },
-            confirmButton = {
+        SectionTitle("Applis masquées (${hidden.size})")
+        if (hidden.isEmpty()) {
+            Text(
+                "Pour masquer une appli : appui long sur elle dans la liste des applis, puis « Masquer ».",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        hidden.forEach { key ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(labelsByKey[key] ?: key, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
-                    pending.delete()
-                    toDelete = null
-                    files = WallpaperStore.files(ctx)
-                    WallpaperStore.notifyChanged(ctx)
-                }) { Text("Retirer") }
-            },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Annuler") } },
-        )
-    }
-}
-
-@Composable
-private fun Thumbnail(file: File, onDelete: () -> Unit) {
-    val image by produceState<ImageBitmap?>(null, file) {
-        value = withContext(Dispatchers.IO) { WallpaperStore.decodeFile(file, 180, 400)?.asImageBitmap() }
-    }
-    Box(
-        Modifier
-            .aspectRatio(9f / 20f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
-        image?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
-        IconButton(
-            onClick = onDelete,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(4.dp)
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(Color(0x99000000)),
-        ) {
-            Icon(Icons.Outlined.Delete, contentDescription = "Retirer", tint = Color.White, modifier = Modifier.size(18.dp))
+                    hidden = hidden - key
+                    Prefs.setList(prefs, Prefs.HIDDEN_APPS, hidden)
+                }) { Text("Afficher") }
+            }
         }
     }
 }
@@ -492,23 +400,22 @@ fun BackupScreen() {
 // ---------------------------------------------------------------- Guide
 
 private val guide = listOf(
-    "Activer l'écran d'accueil" to "Ouvrez « Écran d'accueil et icônes », puis « Définir comme écran d'accueil ». Choisissez Sunny Deck dans la liste proposée par le téléphone.",
-    "Revenir à l'accueil d'origine" to "Ouvrez la même page et choisissez le lanceur HiOS. Rien n'est perdu : vous pouvez repasser sur Sunny Deck à tout moment.",
-    "Voir toutes les applications" to "Sur l'écran d'accueil, glissez vers le haut ou touchez la flèche au-dessus du dock. Une barre de recherche permet de trouver une appli rapidement.",
-    "Épingler une application" to "Faites un appui long sur une appli, puis choisissez « Ajouter à l'accueil » ou « Ajouter au dock ». Le dock contient jusqu'à 5 applis.",
-    "Ouvrir les réglages depuis l'accueil" to "Faites un appui long sur une zone vide de l'écran d'accueil.",
-    "Créer le fond animé" to "Ouvrez « Fond d'écran animé », touchez « Importer des visuels » et choisissez vos images, puis « Appliquer le fond animé ». Les visuels défilent en fondu avec un zoom lent.",
-    "Écran de verrouillage" to "Au moment d'appliquer le fond animé, si HiOS demande où l'appliquer, choisissez l'écran d'accueil et l'écran de verrouillage. Sinon, il ne s'affichera que sur l'accueil.",
-    "Économiser la batterie" to "Le fond animé s'arrête dès qu'il n'est plus visible. Pour consommer encore moins, désactivez « Mouvement lent » et choisissez un intervalle plus long.",
-    "Cartes de l'accueil" to "Dans « Widgets », choisissez les cartes affichées sous l'horloge de Sunny Deck : batterie, citation du jour et note rapide. Touchez la citation pour passer à la suivante.",
-    "Widgets sur l'accueil HiOS" to "Dans « Widgets », touchez « Ajouter » à côté du widget voulu. Sinon, faites un appui long sur l'accueil HiOS, ouvrez Widgets et cherchez Sunny Deck.",
-    "Activer le clavier" to "Dans « Claviers à thème », touchez « Activer le clavier Sunny Deck », cochez-le, puis revenez et touchez « Choisir le clavier Sunny Deck ».",
-    "Changer de thème de clavier" to "Glissez le doigt sur la barre d'espace, ou touchez le nom du thème en haut du clavier. Thèmes : Luffy, Gear 5, Zoro, Sanji et Shanks.",
-    "Accents et symboles" to "La touche « é à » affiche les lettres accentuées, la touche « 123 » les chiffres et symboles. Deux appuis rapides sur la flèche bloquent les majuscules.",
-    "Utiliser la bulle flottante" to "Dans « Éléments flottants », autorisez l'affichage puis touchez « Afficher la bulle ». Touchez la bulle pour ouvrir une note, un chronomètre, un minuteur ou vos raccourcis. Déplacez-la en la faisant glisser.",
-    "Gérer les fenêtres flottantes" to "Faites glisser la barre de titre pour déplacer une fenêtre, et le coin en bas à droite pour la redimensionner. Le tiret la réduit, la croix la ferme.",
+    "Essayer avant de choisir" to "Dans « Écran d'accueil », touchez « Aperçu » : l'accueil Sunny Deck s'ouvre sans rien changer. Revenez en arrière pour le quitter.",
+    "Activer l'écran d'accueil" to "Touchez « Définir comme écran d'accueil » et choisissez Sunny Deck. Votre accueil HiOS reste intact : choisissez-le de nouveau pour y revenir.",
+    "Pages" to "Glissez à gauche ou à droite pour changer de page. Une page se crée quand vous déposez une icône sur la page vide de droite ; une page vide disparaît d'elle-même.",
+    "Déplacer une icône" to "Appui long sur l'icône, puis faites-la glisser. Approchez-la du bord pour changer de page, ou déposez-la dans le dock.",
+    "Créer un dossier" to "Déposez une appli sur une autre. Touchez le dossier pour l'ouvrir et touchez son nom pour le renommer.",
+    "Menu d'une appli" to "Appui long sans bouger : raccourcis de l'appli (par exemple nouveau message), retrait, informations, désinstallation.",
+    "Mode édition" to "Appui long sur une zone vide ou pincement de l'écran. Ajoutez des widgets, changez le fond, déplacez ou redimensionnez les widgets avec la poignée dorée.",
+    "Widgets" to "En mode édition, touchez Widgets : vous voyez un aperçu de chaque widget de vos applis et de Sunny Deck. Touchez-en un pour l'ajouter.",
+    "Liste des applis" to "Glissez vers le haut. Recherche en haut, catégories en onglets, lettres sur le côté pour aller plus vite. Appui long pour ajouter une appli à l'accueil ou la masquer.",
+    "Pastilles et double appui" to "Dans « Écran d'accueil », activez les pastilles de notifications et le double appui pour verrouiller. Le téléphone demande une autorisation la première fois.",
+    "Fond d'écran" to "Importez des images, des GIF ou des vidéos, puis cochez ceux à afficher. Choisissez l'intervalle librement. Touchez un visuel pour choisir la zone affichée et voir l'aperçu.",
+    "Vidéos en fond d'écran" to "Si une vidéo est cochée, seules les vidéos défilent : Android ne permet pas de mélanger vidéos et images. Appliquez de nouveau le fond après ce changement.",
+    "Thèmes de clavier" to "Dans « Thèmes de clavier », choisissez un visuel, réglez l'assombrissement, enregistrez l'image, puis ajoutez-la dans Gboard : Thème, Mes images.",
+    "Utiliser la bulle flottante" to "Dans « Éléments flottants », autorisez l'affichage puis touchez « Afficher la bulle ». Touchez-la pour ouvrir une note, un chronomètre, un minuteur ou vos raccourcis.",
     "Éviter les coupures de HiOS" to "Ouvrez « Fonctionnement en arrière-plan » et autorisez Sunny Deck.",
-    "Sauvegarder" to "Ouvrez « Sauvegarde » et exportez le fichier. Il contient vos réglages, vos applis épinglées et vos visuels.",
+    "Sauvegarder" to "Ouvrez « Sauvegarde » et exportez le fichier : réglages, disposition de l'accueil et visuels.",
     "Mettre à jour" to "Quand une nouvelle version existe, un bandeau apparaît en haut des réglages : touchez « Télécharger », puis « Installer ».",
 )
 
@@ -529,10 +436,11 @@ fun NewsScreen() {
     ) {
         Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge, color = SunnyColors.Gold)
         listOf(
-            "Widgets" to "Horloge, batterie, note rapide, citation du jour et raccourcis, pour l'accueil HiOS. Cartes batterie, citation et note sur l'accueil Sunny Deck.",
-            "Claviers à thème" to "Clavier AZERTY complet et hors ligne, avec accents et symboles, en cinq thèmes : Luffy, Gear 5, Zoro, Sanji et Shanks.",
-            "Éléments flottants" to "Bulle déplaçable et fenêtres flottantes redimensionnables : note, chronomètre, minuteur et raccourcis, plusieurs à la fois.",
-            "Écran d'accueil et fond animé" to "Toujours disponibles : accueil One Piece, icônes en médaillon et diaporama animé de vos visuels.",
+            "Nouvel écran d'accueil" to "Pages, glisser-déposer, dossiers, widgets de toutes vos applis redimensionnables, dock, raccourcis d'applis, pastilles de notifications, double appui pour verrouiller, pincement pour le mode édition, ajout automatique des nouvelles applis, disposition verrouillable.",
+            "Liste des applis" to "Recherche, onglets de catégories, index alphabétique et applis masquées.",
+            "Fond d'écran" to "Images recadrées sans déformation, zone réglable à la main, GIF et vidéos animés, choix des visuels et intervalle libre en secondes, minutes ou heures.",
+            "Aperçus" to "Aperçu de l'accueil sans l'activer, aperçu plein écran des visuels, aperçu de chaque widget et du thème de clavier.",
+            "Thèmes de clavier" to "Le clavier Sunny Deck laisse la place à Gboard, plus complet : Sunny Deck prépare vos images de thème.",
         ).forEach { (t, b) -> InfoCard(t, b) }
 
     }

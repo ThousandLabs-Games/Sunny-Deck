@@ -30,6 +30,19 @@ object Prefs {
 
     const val FLOATING_ON = "floating_on"
 
+    const val GRID_ROWS = "grid_rows"
+    const val SHOW_LABELS = "show_labels"
+    const val BADGES = "badges"
+    const val WP_EXCLUDED = "wp_excluded"
+    const val WP_CHANGE = "wp_change"
+    const val WP_FADE = "wp_fade"
+    const val ICON_SIZE = "icon_size"
+    const val DOUBLE_TAP_LOCK = "double_tap_lock"
+    const val LOCK_LAYOUT = "lock_layout"
+    const val AUTO_ADD = "auto_add"
+    const val KNOWN_APPS = "known_apps"
+    const val HIDDEN_APPS = "hidden_apps"
+
     const val REPO_URL = "https://github.com/ThousandLabs-Games/Sunny-Deck"
 
     fun get(ctx: Context): SharedPreferences =

@@ -133,14 +133,39 @@
             android:windowSoftInputMode="adjustResize" />
 
         <service
-            android:name=".keyboard.SunnyKeyboardService"
+            android:name=".wallpaper.SunnyVideoWallpaperService"
             android:exported="true"
-            android:label="Sunny Deck Clavier"
-            android:permission="android.permission.BIND_INPUT_METHOD">
+            android:label="Sunny Deck Vidéo"
+            android:permission="android.permission.BIND_WALLPAPER">
             <intent-filter>
-                <action android:name="android.view.InputMethod" />
+                <action android:name="android.service.wallpaper.WallpaperService" />
             </intent-filter>
-            <meta-data android:name="android.view.im" android:resource="@xml/method" />
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/wallpaper_video" />
+        </service>
+
+        <service
+            android:name=".launcher.BadgeService"
+            android:exported="true"
+            android:label="Sunny Deck Pastilles"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".launcher.LockService"
+            android:exported="true"
+            android:label="Sunny Deck Verrouillage"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/lock_service" />
         </service>
 
         <service

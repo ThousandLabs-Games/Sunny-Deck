@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.sp
 import com.thousandlabs.sunnydeck.data.Prefs
 import com.thousandlabs.sunnydeck.data.SystemActions
 import com.thousandlabs.sunnydeck.floating.FloatingService
-import com.thousandlabs.sunnydeck.keyboard.KeyboardThemes
 import com.thousandlabs.sunnydeck.widgets.BatteryWidget
 import com.thousandlabs.sunnydeck.widgets.ClockWidget
 import com.thousandlabs.sunnydeck.widgets.NoteWidget
@@ -77,13 +76,24 @@ object ModuleStatus {
 
 // ---------------------------------------------------------------- Widgets
 
+/** Ajoute un widget Sunny Deck à la disposition enregistrée de l'accueil. */
+fun addSunnyToHome(ctx: Context, kind: String) {
+    val p = Prefs.get(ctx)
+    val cols = p.getInt(Prefs.COLUMNS, 4)
+    val rows = p.getInt(Prefs.GRID_ROWS, 6)
+    val l = com.thousandlabs.sunnydeck.launcher.HomeStore.load(ctx)
+        ?: com.thousandlabs.sunnydeck.launcher.HomeStore.initial(ctx, cols, rows)
+    val (w, h) = com.thousandlabs.sunnydeck.launcher.SunnyKinds.size(kind, cols)
+    com.thousandlabs.sunnydeck.launcher.HomeStore.save(
+        ctx,
+        com.thousandlabs.sunnydeck.launcher.LayoutOps.add(l, com.thousandlabs.sunnydeck.launcher.ItemType.SUNNY, w, h, cols, rows, sunny = kind),
+    )
+}
+
 @Composable
 fun WidgetsScreen() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { Prefs.get(ctx) }
-    var battery by remember { mutableStateOf(prefs.getBoolean(Prefs.CARD_BATTERY, true)) }
-    var quote by remember { mutableStateOf(prefs.getBoolean(Prefs.CARD_QUOTE, true)) }
-    var note by remember { mutableStateOf(prefs.getBoolean(Prefs.CARD_NOTE, false)) }
     var noteText by remember { mutableStateOf(prefs.getString(Prefs.NOTE_TEXT, "") ?: "") }
 
     val widgets = listOf(
@@ -100,13 +110,28 @@ fun WidgetsScreen() {
     ) {
         SectionTitle("Sur l'accueil Sunny Deck")
         Text(
-            "Ces cartes s'affichent sous l'horloge de l'écran d'accueil Sunny Deck.",
+            "Aperçu de chaque widget. Sur l'accueil Sunny Deck, vous pouvez aussi ajouter les widgets de toutes vos applis : appui long sur une zone vide, puis Widgets.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SwitchRow("Batterie", null, battery) { battery = it; prefs.edit().putBoolean(Prefs.CARD_BATTERY, it).apply() }
-        SwitchRow("Citation du jour", null, quote) { quote = it; prefs.edit().putBoolean(Prefs.CARD_QUOTE, it).apply() }
-        SwitchRow("Note rapide", null, note) { note = it; prefs.edit().putBoolean(Prefs.CARD_NOTE, it).apply() }
+        com.thousandlabs.sunnydeck.launcher.SunnyKinds.all.forEach { kind ->
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().height(if (kind == "clock") 120.dp else 76.dp)
+                        .clip(RoundedCornerShape(12.dp)).background(SunnyColors.NavyLighter)
+                ) { com.thousandlabs.sunnydeck.launcher.SunnyWidget(kind, interactive = false) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(com.thousandlabs.sunnydeck.launcher.SunnyKinds.title(kind), modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = {
+                        addSunnyToHome(ctx, kind)
+                        SystemActions.toast(ctx, "Ajouté à l'accueil Sunny Deck.")
+                    }) { Text("Ajouter") }
+                }
+            }
+        }
 
         SectionTitle("Note rapide")
         OutlinedTextField(
@@ -120,7 +145,7 @@ fun WidgetsScreen() {
             placeholder = { Text("Écrivez votre note") },
         )
 
-        SectionTitle("Widgets pour l'accueil du téléphone")
+        SectionTitle("Widgets pour l'accueil HiOS")
         Text(
             "Utilisables sur l'accueil HiOS. Si le bouton « Ajouter » ne fonctionne pas, faites un appui long sur l'accueil HiOS, puis Widgets, et cherchez Sunny Deck.",
             style = MaterialTheme.typography.bodySmall,
@@ -151,89 +176,6 @@ fun WidgetsScreen() {
                 }
             }
         }
-    }
-}
-
-// ---------------------------------------------------------------- Claviers
-
-@Composable
-fun KeyboardScreen(tick: Int) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { Prefs.get(ctx) }
-    val enabled = remember(tick) { ModuleStatus.keyboardEnabled(ctx) }
-    val selected = remember(tick) { ModuleStatus.keyboardSelected(ctx) }
-    var theme by remember { mutableStateOf(prefs.getString(Prefs.KB_THEME, KeyboardThemes.all.first().id) ?: "luffy") }
-    var vibrate by remember { mutableStateOf(prefs.getBoolean(Prefs.KB_VIBRATE, true)) }
-    var test by remember { mutableStateOf("") }
-
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        InfoCard(
-            when {
-                selected -> "Actif"
-                enabled -> "Activé, pas encore choisi"
-                else -> "Inactif"
-            },
-            "Clavier AZERTY complet avec accents et symboles. Il fonctionne entièrement hors ligne : il n'a aucun accès à Internet.",
-            highlight = selected,
-        )
-        Button(onClick = { SystemActions.start(ctx, Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }, modifier = Modifier.fillMaxWidth()) {
-            Text("1. Activer le clavier Sunny Deck")
-        }
-        Text(
-            "Android affiche un avertissement pour tout clavier installé : c'est normal.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            onClick = { ctx.getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() },
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("2. Choisir le clavier Sunny Deck") }
-
-        SectionTitle("Thème")
-        Text(
-            "Vous pouvez aussi changer de thème en glissant sur la barre d'espace, ou en touchant le nom du thème en haut du clavier.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        KeyboardThemes.all.forEach { t ->
-            val isSel = t.id == theme
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(if (isSel) 2.dp else 1.dp, if (isSel) SunnyColors.Gold else MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                    .clickable {
-                        theme = t.id
-                        prefs.edit().putString(Prefs.KB_THEME, t.id).apply()
-                    }
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(t.background, t.key, t.accent).forEach { c ->
-                        Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(Color(c)))
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(t.name, modifier = Modifier.weight(1f), fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal)
-                if (isSel) Text("Choisi", color = SunnyColors.Gold, fontSize = 12.sp)
-            }
-        }
-        SwitchRow("Vibration au toucher", null, vibrate) {
-            vibrate = it
-            prefs.edit().putBoolean(Prefs.KB_VIBRATE, it).apply()
-        }
-        SectionTitle("Essai")
-        OutlinedTextField(
-            value = test,
-            onValueChange = { test = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Touchez ici pour essayer le clavier") },
-        )
     }
 }
 

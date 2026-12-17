@@ -28,6 +28,13 @@ object SystemActions {
         false
     }
 
+    /** Vrai si c'est le fond vidéo de Sunny Deck qui est appliqué. */
+    fun isVideoWallpaperActive(ctx: Context): Boolean = try {
+        WallpaperManager.getInstance(ctx).wallpaperInfo?.serviceName?.endsWith("SunnyVideoWallpaperService") == true
+    } catch (t: Throwable) {
+        false
+    }
+
     fun isBatteryExempt(ctx: Context): Boolean {
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
         return pm.isIgnoringBatteryOptimizations(ctx.packageName)
@@ -41,8 +48,12 @@ object SystemActions {
         }
     }
 
-    fun applyLiveWallpaper(ctx: Context) {
-        val cn = ComponentName(ctx, SunnyWallpaperService::class.java)
+    fun applyLiveWallpaper(ctx: Context, video: Boolean = false) {
+        val cn = if (video) {
+            ComponentName(ctx, com.thousandlabs.sunnydeck.wallpaper.SunnyVideoWallpaperService::class.java)
+        } else {
+            ComponentName(ctx, SunnyWallpaperService::class.java)
+        }
         val direct = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
             .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, cn)
         if (!start(ctx, direct)) {
