@@ -99,6 +99,8 @@ fun HubScreen(tick: Int, updater: Updater, go: (Screen) -> Unit) {
     val homeActive = remember(tick) { SystemActions.isDefaultHome(ctx) }
     val wallpaperActive = remember(tick) { SystemActions.isLiveWallpaperActive(ctx) }
     val batteryOk = remember(tick) { SystemActions.isBatteryExempt(ctx) }
+    val keyboardOn = remember(tick) { ModuleStatus.keyboardSelected(ctx) }
+    val floatingOn = com.thousandlabs.sunnydeck.floating.FloatingService.running
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -127,9 +129,19 @@ fun HubScreen(tick: Int, updater: Updater, go: (Screen) -> Unit) {
                 if (wallpaperActive) "Actif" else "Inactif", active = wallpaperActive,
             ) { go(Screen.WALLPAPER) }
         }
-        item { ModuleCard(Icons.Outlined.Widgets, "Widgets", "Prochaine version", enabled = false) }
-        item { ModuleCard(Icons.Outlined.Keyboard, "Claviers à thème", "Prochaine version", enabled = false) }
-        item { ModuleCard(Icons.Outlined.PictureInPictureAlt, "Éléments flottants", "Prochaine version", enabled = false) }
+        item { ModuleCard(Icons.Outlined.Widgets, "Widgets", "Accueil Sunny Deck et accueil HiOS") { go(Screen.WIDGETS) } }
+        item {
+            ModuleCard(
+                Icons.Outlined.Keyboard, "Claviers à thème",
+                if (keyboardOn) "Actif" else "Inactif", active = keyboardOn,
+            ) { go(Screen.KEYBOARD) }
+        }
+        item {
+            ModuleCard(
+                Icons.Outlined.PictureInPictureAlt, "Éléments flottants",
+                if (floatingOn) "Actif" else "Inactif", active = floatingOn,
+            ) { go(Screen.FLOATING) }
+        }
         item { SectionTitle("Système") }
         item {
             ModuleCard(
@@ -488,6 +500,13 @@ private val guide = listOf(
     "Créer le fond animé" to "Ouvrez « Fond d'écran animé », touchez « Importer des visuels » et choisissez vos images, puis « Appliquer le fond animé ». Les visuels défilent en fondu avec un zoom lent.",
     "Écran de verrouillage" to "Au moment d'appliquer le fond animé, si HiOS demande où l'appliquer, choisissez l'écran d'accueil et l'écran de verrouillage. Sinon, il ne s'affichera que sur l'accueil.",
     "Économiser la batterie" to "Le fond animé s'arrête dès qu'il n'est plus visible. Pour consommer encore moins, désactivez « Mouvement lent » et choisissez un intervalle plus long.",
+    "Cartes de l'accueil" to "Dans « Widgets », choisissez les cartes affichées sous l'horloge de Sunny Deck : batterie, citation du jour et note rapide. Touchez la citation pour passer à la suivante.",
+    "Widgets sur l'accueil HiOS" to "Dans « Widgets », touchez « Ajouter » à côté du widget voulu. Sinon, faites un appui long sur l'accueil HiOS, ouvrez Widgets et cherchez Sunny Deck.",
+    "Activer le clavier" to "Dans « Claviers à thème », touchez « Activer le clavier Sunny Deck », cochez-le, puis revenez et touchez « Choisir le clavier Sunny Deck ».",
+    "Changer de thème de clavier" to "Glissez le doigt sur la barre d'espace, ou touchez le nom du thème en haut du clavier. Thèmes : Luffy, Gear 5, Zoro, Sanji et Shanks.",
+    "Accents et symboles" to "La touche « é à » affiche les lettres accentuées, la touche « 123 » les chiffres et symboles. Deux appuis rapides sur la flèche bloquent les majuscules.",
+    "Utiliser la bulle flottante" to "Dans « Éléments flottants », autorisez l'affichage puis touchez « Afficher la bulle ». Touchez la bulle pour ouvrir une note, un chronomètre, un minuteur ou vos raccourcis. Déplacez-la en la faisant glisser.",
+    "Gérer les fenêtres flottantes" to "Faites glisser la barre de titre pour déplacer une fenêtre, et le coin en bas à droite pour la redimensionner. Le tiret la réduit, la croix la ferme.",
     "Éviter les coupures de HiOS" to "Ouvrez « Fonctionnement en arrière-plan » et autorisez Sunny Deck.",
     "Sauvegarder" to "Ouvrez « Sauvegarde » et exportez le fichier. Il contient vos réglages, vos applis épinglées et vos visuels.",
     "Mettre à jour" to "Quand une nouvelle version existe, un bandeau apparaît en haut des réglages : touchez « Télécharger », puis « Installer ».",
@@ -510,12 +529,12 @@ fun NewsScreen() {
     ) {
         Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge, color = SunnyColors.Gold)
         listOf(
-            "Écran d'accueil" to "Horloge, applis épinglées, dock de 5 applis, liste complète avec recherche et icônes en médaillon doré.",
-            "Fond d'écran animé" to "Diaporama de vos visuels avec fondu, zoom lent et effet de profondeur, ou décor marin animé par défaut.",
-            "Sauvegarde" to "Export et restauration de tous vos réglages et visuels dans un seul fichier.",
-            "Mises à jour" to "Téléchargement et installation des nouvelles versions depuis l'appli.",
+            "Widgets" to "Horloge, batterie, note rapide, citation du jour et raccourcis, pour l'accueil HiOS. Cartes batterie, citation et note sur l'accueil Sunny Deck.",
+            "Claviers à thème" to "Clavier AZERTY complet et hors ligne, avec accents et symboles, en cinq thèmes : Luffy, Gear 5, Zoro, Sanji et Shanks.",
+            "Éléments flottants" to "Bulle déplaçable et fenêtres flottantes redimensionnables : note, chronomètre, minuteur et raccourcis, plusieurs à la fois.",
+            "Écran d'accueil et fond animé" to "Toujours disponibles : accueil One Piece, icônes en médaillon et diaporama animé de vos visuels.",
         ).forEach { (t, b) -> InfoCard(t, b) }
-        InfoCard("À venir", "Widgets, claviers à thème et éléments flottants.")
+
     }
 }
 

@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
@@ -167,6 +168,7 @@ fun HomeScreen(
                 .padding(horizontal = 12.dp)
         ) {
             if (showClock) ClockHeader()
+            HomeCards(refresh)
             Spacer(Modifier.weight(1f))
             val homeApps = homeKeys.mapNotNull { byKey[it] }
             if (homeApps.isEmpty()) {
@@ -448,4 +450,59 @@ private fun launch(ctx: Context, entry: AppEntry) {
         .setComponent(entry.component)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
     if (!SystemActions.start(ctx, intent)) SystemActions.toast(ctx, "Impossible d'ouvrir ${entry.label}.")
+}
+
+@Composable
+private fun HomeCards(refresh: Int) {
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs.get(ctx) }
+    val showBattery = remember(refresh) { prefs.getBoolean(Prefs.CARD_BATTERY, true) }
+    val showQuote = remember(refresh) { prefs.getBoolean(Prefs.CARD_QUOTE, true) }
+    val showNote = remember(refresh) { prefs.getBoolean(Prefs.CARD_NOTE, false) }
+    var quoteTick by remember { mutableStateOf(0) }
+    val quote = remember(refresh, quoteTick) { com.thousandlabs.sunnydeck.data.Quotes.current(ctx) }
+    val note = remember(refresh) { prefs.getString(Prefs.NOTE_TEXT, "") ?: "" }
+    val battery = remember(refresh) {
+        val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager
+        bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100) to bm.isCharging
+    }
+    val shape = RoundedCornerShape(18.dp)
+    val card = Modifier
+        .fillMaxWidth()
+        .padding(top = 8.dp)
+        .clip(shape)
+        .background(Color(0x8C0B1E3A))
+        .border(1.dp, SunnyColors.Gold.copy(alpha = 0.4f), shape)
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        if (showBattery) {
+            Row(card.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.BatteryChargingFull, null, tint = SunnyColors.Gold, modifier = Modifier.size(20.dp))
+                Text(
+                    "  ${battery.first} %",
+                    color = Color.White,
+                    style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                )
+                Text(
+                    if (battery.second) "  ·  En charge" else "  ·  Sur batterie",
+                    color = SunnyColors.Muted,
+                    style = TextStyle(fontSize = 13.sp),
+                )
+            }
+        }
+        if (showQuote) {
+            Column(card.clickable { com.thousandlabs.sunnydeck.data.Quotes.next(ctx); quoteTick++ }.padding(14.dp)) {
+                Text("ESPRIT PIRATE", color = SunnyColors.Gold, style = TextStyle(fontSize = 11.sp, letterSpacing = 1.2.sp))
+                Text(quote, color = Color.White, style = TextStyle(fontSize = 15.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic))
+            }
+        }
+        if (showNote) {
+            Column(
+                card.clickable { SystemActions.start(ctx, Intent(ctx, com.thousandlabs.sunnydeck.NoteActivity::class.java)) }
+                    .padding(14.dp)
+            ) {
+                Text("NOTE", color = SunnyColors.Gold, style = TextStyle(fontSize = 11.sp, letterSpacing = 1.2.sp))
+                Text(note.ifBlank { "Touchez pour écrire une note." }, color = Color.White, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }

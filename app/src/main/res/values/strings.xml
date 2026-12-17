@@ -3,4 +3,5 @@
     <string name="app_name">Sunny Deck</string>
     <string name="home_name">Sunny Deck Accueil</string>
     <string name="wallpaper_desc">Fond d\'écran animé Sunny Deck, à partir de vos visuels.</string>
+    <string name="kb_subtype">Français (AZERTY)</string>
 </resources>

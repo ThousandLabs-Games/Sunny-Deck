@@ -47,6 +47,17 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh.intValue++
+        com.thousandlabs.sunnydeck.widgets.SunnyWidgets.updateAll(this)
+        val prefs = com.thousandlabs.sunnydeck.data.Prefs.get(this)
+        if (prefs.getBoolean(com.thousandlabs.sunnydeck.data.Prefs.FLOATING_ON, false) &&
+            !com.thousandlabs.sunnydeck.floating.FloatingService.running &&
+            android.provider.Settings.canDrawOverlays(this)
+        ) {
+            try {
+                com.thousandlabs.sunnydeck.floating.FloatingService.start(this)
+            } catch (t: Throwable) {
+            }
+        }
         lifecycleScope.launch {
             apps.value = withContext(Dispatchers.IO) { AppRepo.load(this@HomeActivity) }
         }

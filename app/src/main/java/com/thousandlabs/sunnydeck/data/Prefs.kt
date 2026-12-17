@@ -19,6 +19,17 @@ object Prefs {
     const val WP_PARALLAX = "wp_parallax"
     const val WP_TICK = "wp_tick"
 
+    const val NOTE_TEXT = "note_text"
+    const val QUOTE_OFFSET = "quote_offset"
+    const val CARD_BATTERY = "card_battery"
+    const val CARD_QUOTE = "card_quote"
+    const val CARD_NOTE = "card_note"
+
+    const val KB_THEME = "kb_theme"
+    const val KB_VIBRATE = "kb_vibrate"
+
+    const val FLOATING_ON = "floating_on"
+
     const val REPO_URL = "https://github.com/ThousandLabs-Games/Sunny-Deck"
 
     fun get(ctx: Context): SharedPreferences =

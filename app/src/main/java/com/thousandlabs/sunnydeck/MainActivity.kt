@@ -39,11 +39,17 @@ import com.thousandlabs.sunnydeck.ui.NewsScreen
 import com.thousandlabs.sunnydeck.ui.SunnyColors
 import com.thousandlabs.sunnydeck.ui.SunnyTheme
 import com.thousandlabs.sunnydeck.ui.WallpaperScreen
+import com.thousandlabs.sunnydeck.ui.WidgetsScreen
+import com.thousandlabs.sunnydeck.ui.KeyboardScreen
+import com.thousandlabs.sunnydeck.ui.FloatingScreen
 
 enum class Screen(val title: String) {
     HUB("Sunny Deck"),
     LAUNCHER("Écran d'accueil et icônes"),
     WALLPAPER("Fond d'écran animé"),
+    WIDGETS("Widgets"),
+    KEYBOARD("Claviers à thème"),
+    FLOATING("Éléments flottants"),
     BACKGROUND("Fonctionnement en arrière-plan"),
     BACKUP("Sauvegarde"),
     GUIDE("Comment faire"),
@@ -71,6 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumeTick.intValue++
+        com.thousandlabs.sunnydeck.widgets.SunnyWidgets.updateAll(this)
     }
 
     companion object {
@@ -110,6 +117,9 @@ private fun SunnyApp(start: Screen, tick: Int) {
                 Screen.HUB -> HubScreen(tick, updater) { screen = it }
                 Screen.LAUNCHER -> LauncherScreen(tick)
                 Screen.WALLPAPER -> WallpaperScreen(tick)
+                Screen.WIDGETS -> WidgetsScreen()
+                Screen.KEYBOARD -> KeyboardScreen(tick)
+                Screen.FLOATING -> FloatingScreen(tick)
                 Screen.BACKGROUND -> BackgroundScreen(tick)
                 Screen.BACKUP -> BackupScreen()
                 Screen.GUIDE -> GuideScreen()
