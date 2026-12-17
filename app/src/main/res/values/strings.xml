@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sunny Deck</string>
+    <string name="home_name">Sunny Deck Accueil</string>
+    <string name="wallpaper_desc">Fond d\'écran animé Sunny Deck, à partir de vos visuels.</string>
+</resources>
