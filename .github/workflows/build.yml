@@ -45,8 +45,8 @@ jobs:
       - name: Publication de la version
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Sunny Deck 1.0.${{ github.run_number }}
-          body: Version 1.0.${{ github.run_number }} de Sunny Deck. Téléchargez SunnyDeck.apk ci-dessous, ou mettez à jour depuis l'application.
+          tag_name: v2.0.${{ github.run_number }}
+          name: Sunny Deck 2.0.${{ github.run_number }}
+          body: Nouveau Sunny Deck, version 2.0.${{ github.run_number }}. La Vigie (scène animée pendant la charge) et Log Pose (cinq widgets) remplacent tous les anciens modules. Téléchargez SunnyDeck.apk ci-dessous.
           files: SunnyDeck.apk
           make_latest: true

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><color name="nuit">#0C1730</color><color name="mer">#14233F</color><style name="Vigie" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#FFC94A</item><item name="android:windowBackground">@color/nuit</item></style><style name="Plein" parent="@android:style/Theme.Material.NoActionBar.Fullscreen"><item name="android:windowBackground">@color/mer</item></style></resources>
