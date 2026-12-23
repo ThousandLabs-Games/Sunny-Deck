@@ -6,7 +6,7 @@ val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 val keystorePath: String? = System.getenv("KEYSTORE_PATH")
 
 android {
-    namespace = "com.thousandlabs.vigie"
+    namespace = "com.thousandlabs.telecommande"
     compileSdk = 35
 
     defaultConfig {
@@ -14,8 +14,13 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = buildNumber
-        versionName = "2.0.$buildNumber"
+        versionName = "3.0.$buildNumber"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
     }
+
+    // Moteur infrarouge en C++ (src/main/cpp)
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
 
     signingConfigs {
         create("release") {
@@ -40,7 +45,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
     androidResources {
-        noCompress += "ttf"
+        noCompress += listOf("ttf", "bin")
     }
     lint {
         checkReleaseBuilds = false

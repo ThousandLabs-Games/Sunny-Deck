@@ -1,20 +1,33 @@
-# Carte du code : Sunny Deck 2 (La Vigie et Log Pose)
-Java simple, sans bibliothèque. Dossier `app/src/main/java/com/thousandlabs/vigie/`.
+# Carte du code : Sunny Deck 3 (télécommande universelle)
+Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarouge en C++.
 
-| Sujet | Fichier |
-|---|---|
-| Scène (ciel, vagues, bateau, textes) | Decor.java |
-| Dessin des widgets, icônes météo | Cartes.java |
-| Animation, diaporama, toucher | SceneView.java |
-| Lancement pendant la charge / à la main / réglages rapides | VigieDream, VigieActivity, Tuile |
-| Heure, batterie, musique | Infos.java |
-| Météo | Meteo.java |
-| Mise à jour des widgets | Widgets.java |
-| Images importées | Images.java |
-| Réglages et guide | MainActivity.java |
+| Sujet | Fichier | Repère |
+|---|---|---|
+| Écrans | assets/appli.js | `V.accueil`, `V.essai`, `V.tele`, `V.clim`, `V.sequences`, `V.programmes`, `V.guide` |
+| Guide et nouveautés | assets/appli.js | `const G=` |
+| Types d'appareils, libellés et icônes des touches | assets/touches.js | `CAT`, `T`, `MODE`, `OPT` |
+| Couleurs, tailles | assets/style.css | `:root`, `.nuit` |
+| Pont page / téléphone, volume, fichiers | java/.../MainActivity.java | `class Pont` |
+| Exécuter une commande ou une séquence | Moteur.java | |
+| Programmes horaires | Programmes.java | |
+| Widget | Raccourcis.java, res/layout/raccourcis.xml | |
+| Code texte vers durées infrarouges | cpp/infra.cpp | format des codes en tête de fichier |
+| Bibliothèque des climatiseurs (ne pas modifier) | cpp/irremote/ | seul `IRsend_test.h` est à nous |
+| Base de codes | assets/base/ | produite par `outils/base/construire.py` |
+| Marques de clim et codes à essayer | outils/base/clims.py | `M`, `TOUS` |
 
-- `outils/tester.sh` dessine la scène et les widgets sur ordinateur (images dans /tmp/v).
-- `CLE=... CLE_MDP=... outils/compiler.sh` produit un APK d'essai sans Gradle.
-- Chaque envoi sur `main` compile et publie une version (GitHub Actions).
-- Pièges : pas de lambda (l'outil dx ne les gère pas) ; ne rien préparer de lourd dans `onDraw` ; toujours signer avec la même clé.
-- À chaque changement visible : guides de MainActivity (un par onglet) et README.
+## À chaque changement visible
+Guide (`G`, dont « Nouveautés »), README, texte de version dans `.github/workflows/build.yml`.
+
+## Vérifier
+- `python3 outils/apercu.py` : parcourt l'appli dans Chromium, images dans /tmp/v.
+- `outils/test_infra/essai.sh` : relit les signaux produits. Avec un fichier de codes en argument, contrôle la liste.
+
+## Pièges
+- Base irdb (probonopd) : licence avec obligations, ne pas l'ajouter. Le dossier CSV de Flipper-IRDB en vient et ses protocoles sont faux.
+- Certaines clims ne reçoivent que les changements : toujours envoyer aussi l'état précédent (`Moteur.clim`).
+- Un envoi infrarouge bloque : jamais sur le fil principal. Android refuse plus de 2 secondes.
+- `applicationId` reste `com.thousandlabs.sunnydeck` et la clé de signature ne change jamais.
+
+## Publication
+Envoi sur `main` : compile et publie. Branche `test/...` : compile sans publier.

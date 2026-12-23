@@ -2,7 +2,7 @@ name: Compilation
 
 on:
   push:
-    branches: [main]
+    branches: [main, "test/**"]
   workflow_dispatch:
 
 permissions:
@@ -43,10 +43,11 @@ jobs:
         run: cp app/build/outputs/apk/release/app-release.apk SunnyDeck.apk
 
       - name: Publication de la version
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.${{ github.run_number }}
-          name: Sunny Deck 2.0.${{ github.run_number }}
-          body: Nouveau Sunny Deck, version 2.0.${{ github.run_number }}. La Vigie (scène animée pendant la charge) et Log Pose (cinq widgets) remplacent tous les anciens modules. Téléchargez SunnyDeck.apk ci-dessous.
+          tag_name: v3.0.${{ github.run_number }}
+          name: Sunny Deck 3.0.${{ github.run_number }}
+          body: Sunny Deck, version 3.0.${{ github.run_number }}, est une télécommande infrarouge universelle. Climatiseurs complets, séquences, programmes horaires, widget de raccourcis, import de fichiers .ir. Téléchargez SunnyDeck.apk ci-dessous.
           files: SunnyDeck.apk
           make_latest: true
