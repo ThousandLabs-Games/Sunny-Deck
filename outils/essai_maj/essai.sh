@@ -24,6 +24,10 @@ P
 ); [ -n "$B" ] && adb shell input tap $B && return 0; return 1; }
 toucher 'Applis' || adb shell input tap $((L*7/10)) $((H-150)); sleep 12; ph 1-liste
 toucher 'Tout mettre à jour' && echo "bouton trouvé" >> $J
+sleep 4
+if adb shell dumpsys activity activities | grep -m1 -i topResumed | grep -qi settings; then # Android demande l'autorisation : on l'accorde comme l'utilisateur, puis on recommence
+  echo "autorisation demandée" >> $J; toucher '(?i)allow from this source' || adb shell input tap $((L*93/100)) $((H*43/100)); sleep 2; ph 2-autorisation
+  adb shell input keyevent 4; sleep 4; toucher 'Tout mettre à jour' && echo "bouton trouvé (2)" >> $J; sleep 2; ph 2-debut; fi
 for i in $(seq 1 30); do sleep 5; ph 2-pendant; toucher '(?i)(update|install|mettre à jour|installer)' && { echo "confirmation $i" >> $J; sleep 2; }
   A=$(v com.thousandlabs.tonedial); B=$(v com.thousandlabs.admin); [ "$A" != "versionName=1.53" ] && [ "$B" != "versionName=3.10" ] && break; done
 sleep 6; ph 3-fin; echo "APRES tonedial $(v com.thousandlabs.tonedial) admin $(v com.thousandlabs.admin)" >> $J
