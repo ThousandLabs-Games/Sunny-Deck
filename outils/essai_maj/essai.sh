@@ -9,6 +9,7 @@ ls -l *.apk >> $J
 adb install td.apk >> $J 2>&1; adb install ta.apk >> $J 2>&1; adb install app/build/outputs/apk/release/app-release.apk >> $J 2>&1
 echo "AVANT tonedial $(v com.thousandlabs.tonedial) admin $(v com.thousandlabs.admin)" >> $J
 adb shell appops set com.thousandlabs.sunnydeck REQUEST_INSTALL_PACKAGES allow
+adb shell settings put global hide_error_dialogs 1; adb shell input keyevent 3; sleep 25
 adb logcat -c; adb shell am start -n com.thousandlabs.sunnydeck/com.thousandlabs.telecommande.MainActivity; sleep 8
 T=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); L=${T%x*}; H=${T#*x}
 toucher() { # touche le premier élément dont le texte correspond
@@ -22,7 +23,7 @@ for n in re.findall(r'<node[^>]*>',t):
         a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 P
 ); [ -n "$B" ] && adb shell input tap $B && return 0; return 1; }
-toucher 'Applis' || adb shell input tap $((L*7/10)) $((H-150)); sleep 12; ph 1-liste
+toucher '(?i)wait|close app'; toucher 'Applis' || adb shell input tap $((L*7/10)) $((H-150)); sleep 12; ph 1-liste
 toucher 'Tout mettre à jour' && echo "bouton trouvé" >> $J
 sleep 4
 if adb shell dumpsys activity activities | grep -m1 -i topResumed | grep -qi settings; then # Android demande l'autorisation : on l'accorde comme l'utilisateur, puis on recommence
