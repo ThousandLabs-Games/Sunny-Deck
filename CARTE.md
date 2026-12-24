@@ -1,4 +1,4 @@
-# Carte du code : Sunny Deck 3 (télécommande universelle)
+# Carte du code : Sunny Deck 3 (télécommande universelle et grand écran)
 Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarouge en C++.
 
 | Sujet | Fichier | Repère |
@@ -11,6 +11,13 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Exécuter une commande ou une séquence | Moteur.java | |
 | Programmes horaires | Programmes.java | |
 | Mises à jour groupées des applis | MisesAJour.java, assets/appli.js | `LISTE` (nouvelle appli : l'ajouter aussi dans `<queries>` du manifeste), `V.applis` |
+| Grand écran : session, fichiers, ordres, écrans autorisés | Ecran.java | `ordre`, `servir`, `preparer` |
+| Grand écran : dessin des pages, cadrage | Pages.java | `placer`, `vue` |
+| Grand écran : page affichée par la télé ou le tableau | assets/ecran.html | JavaScript ES5 obligatoire (vieilles télés) |
+| Grand écran : commande sur le téléphone | assets/appli.js | `V.ecran`, `dessinerEcran`, `ecGestes` |
+| Serveur local et client réseau ; télés DLNA | Http.java ; Upnp.java | Java pur, essayés sans téléphone |
+| PowerPoint et Word vers PDF | Convertir.java, outils/convertisseur | `npm install && node build.mjs` refait assets/conv/conv.js |
+| Notification et maintien en veille | EcranService.java | |
 | Widget | Raccourcis.java, res/layout/raccourcis.xml | |
 | Code texte vers durées infrarouges | cpp/infra.cpp | format des codes en tête de fichier |
 | Bibliothèque des climatiseurs (ne pas modifier) | cpp/irremote/ | seul `IRsend_test.h` est à nous |
@@ -22,12 +29,16 @@ Guide (`G`, dont « Nouveautés »), README, texte de version dans `.github/work
 
 ## Vérifier
 - `python3 outils/apercu.py` : parcourt l'appli dans Chromium, images dans /tmp/v.
+- `python3 outils/test_ecran/essai.py` : serveur, détection et télé simulée, page du grand écran dans Chromium.
+- Branche `test/ecran...` : téléphone virtuel avec de vrais documents, captures sur la branche `captures-ecran`.
 - `outils/test_infra/essai.sh` : relit les signaux produits. Avec un fichier de codes en argument, contrôle la liste.
 
 ## Pièges
 - Base irdb (probonopd) : licence avec obligations, ne pas l'ajouter. Le dossier CSV de Flipper-IRDB en vient et ses protocoles sont faux.
 - Certaines clims ne reçoivent que les changements : toujours envoyer aussi l'état précédent (`Moteur.clim`).
 - Un envoi infrarouge bloque : jamais sur le fil principal. Android refuse plus de 2 secondes.
+- Grand écran : ne jamais prendre le verrou `rendu` en tenant celui d'`Ecran` (blocage). L'ordre est `rendu`, puis `Ecran`.
+- Rien n'est servi à un écran sans accord sur le téléphone ; la télé DLNA n'accède qu'avec le jeton et depuis son adresse.
 - `applicationId` reste `com.thousandlabs.sunnydeck` et la clé de signature ne change jamais.
 
 ## Publication
