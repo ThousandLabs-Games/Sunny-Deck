@@ -48,6 +48,6 @@ jobs:
         with:
           tag_name: v3.0.${{ github.run_number }}
           name: Sunny Deck 3.0.${{ github.run_number }}
-          body: Sunny Deck, version 3.0.${{ github.run_number }}, est une télécommande infrarouge universelle. Climatiseurs complets, séquences, programmes horaires, widget de raccourcis, import de fichiers .ir. Téléchargez SunnyDeck.apk ci-dessous.
+          body: Sunny Deck, version 3.0.${{ github.run_number }}, est une télécommande infrarouge universelle, qui met aussi à jour toutes les applis Android Thousand Labs en un geste. Climatiseurs complets, séquences, programmes horaires, widget de raccourcis, import de fichiers .ir. Téléchargez SunnyDeck.apk ci-dessous.
           files: SunnyDeck.apk
           make_latest: true

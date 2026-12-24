@@ -6,7 +6,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/app/src/main
 MEM = {'s': '{}'}; ENV = []; ERR = []
 def marque(c, o, n): return zlib.decompress(open(R + 'base/%s.bin' % c, 'rb').read()[o:o+n]).decode()
 FCT = {(15, -1): '17,30|13420|0134|0|0|tlns', (44, -1): '16,30|13420|0134|0134|01245|qtfs'}
-MOCK = """window.A={};for(const [k,v] of Object.entries({ir:true,version:'3.0.1',nuit:%s}))A[k]=()=>v;for(const k of ['barres','volume','ouvrir','importer','sauver','vibrer'])A[k]=()=>{};
+MOCK = """window.A={};for(const [k,v] of Object.entries({ir:true,version:'3.0.1',nuit:%s}))A[k]=()=>v;A.majEtat=()=>JSON.stringify(window.MAJ||{l:[]});for(const k of ['majVerifier','majInstaller','eveil','barres','volume','ouvrir','importer','sauver','vibrer'])A[k]=()=>{};
 window.JOURNAL=[];A.lire=()=>window.MEM||'{}';A.ecrire=s=>{window.MEM=s};A.fichier=n=>window.F[n];A.marque=(c,o,n)=>window.M(c,o,n);A.fonctions=(p,m)=>p==15?'17,30|13420|0134|0|0|tlns':'16,30|13420|0134|0134|01245|qtfs';
 A.envoyer=(p,r)=>{JOURNAL.push(p);const x=JSON.parse(p);if(x.clim){const e=JSON.parse(MEM);e.appareils.find(a=>a.id==x.a).clim.etat=x.clim;MEM=JSON.stringify(e);setTimeout(()=>recharger(),5)}};
 window.M=(c,o,n)=>window.BM[c+o];"""
