@@ -22,9 +22,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.zip.InflaterInputStream;
 
-/** L'écran : une page locale (assets/index.html). Elle n'a accès à aucun site. */
+/** L'écran : une page locale (assets/index.html). Elle n'a accès à aucun site ; seul MisesAJour parle à GitHub. */
 public class MainActivity extends Activity {
     private WebView w; private volatile boolean volume; private String aEnregistrer;
+    private final Runnable majs = new Runnable() { public void run() { js("window.majRecu&&majRecu()"); } };
     private final Runnable recharger = new Runnable() { public void run() { js("recharger()"); } };
 
     @Override protected void onCreate(Bundle b) {
@@ -38,7 +39,7 @@ public class MainActivity extends Activity {
     private boolean nuit() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     private void barres(boolean n) { int f = n ? 0xFF12132B : 0xFFEFEFF6; getWindow().setStatusBarColor(f); getWindow().setNavigationBarColor(f); getWindow().getDecorView().setSystemUiVisibility(n ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR); }
     void js(final String s) { runOnUiThread(new Runnable() { public void run() { if (w != null) w.evaluateJavascript(s, null); } }); }
-    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; js("window.recharger&&recharger()"); }
+    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; js("window.recharger&&recharger();window.majRecu&&majRecu()"); }
     @Override protected void onPause() { super.onPause(); Moteur.signal = null; }
     @Override protected void onDestroy() { if (w != null) { w.destroy(); w = null; } super.onDestroy(); }
     @Override public void onBackPressed() { w.evaluateJavascript("retour()", new android.webkit.ValueCallback<String>() { public void onReceiveValue(String r) { if ("false".equals(r) || "null".equals(r)) finish(); } }); }
@@ -81,6 +82,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void ouvrir(String u) { if (u.startsWith("https://github.com/") || u.startsWith("https://thousandlabs")) try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { js("dire('Aucun navigateur disponible')"); } }
         @JavascriptInterface public void importer() { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
         @JavascriptInterface public void sauver(String t) { aEnregistrer = t; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "SunnyDeck-sauvegarde.json"), 2); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
+        @JavascriptInterface public String majEtat() { return MisesAJour.etat(MainActivity.this); }
+        @JavascriptInterface public void majVerifier() { MisesAJour.verifier(getApplicationContext()); }
+        @JavascriptInterface public void majInstaller(final String paquet) { runOnUiThread(new Runnable() { public void run() { MisesAJour.installer(MainActivity.this, paquet); } }); }
+        /** L'écran reste allumé pendant les installations : Android peut demander une confirmation. */
+        @JavascriptInterface public void eveil(final boolean b) { runOnUiThread(new Runnable() { public void run() { int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (b) getWindow().addFlags(f); else getWindow().clearFlags(f); } }); }
         @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
     }
 }

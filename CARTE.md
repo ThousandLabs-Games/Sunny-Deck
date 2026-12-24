@@ -10,6 +10,7 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Pont page / téléphone, volume, fichiers | java/.../MainActivity.java | `class Pont` |
 | Exécuter une commande ou une séquence | Moteur.java | |
 | Programmes horaires | Programmes.java | |
+| Mises à jour groupées des applis | MisesAJour.java, assets/appli.js | `LISTE` (nouvelle appli : l'ajouter aussi dans `<queries>` du manifeste), `V.applis` |
 | Widget | Raccourcis.java, res/layout/raccourcis.xml | |
 | Code texte vers durées infrarouges | cpp/infra.cpp | format des codes en tête de fichier |
 | Bibliothèque des climatiseurs (ne pas modifier) | cpp/irremote/ | seul `IRsend_test.h` est à nous |
