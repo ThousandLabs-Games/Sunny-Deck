@@ -27,7 +27,7 @@ import java.util.zip.ZipFile;
 
 /** Un document vu comme une suite de pages à dessiner : PDF, images, archives de planches. */
 abstract class Pages {
-    int n; abstract float[] taille(int i) throws IOException; abstract void dessiner(Bitmap b, int i, Matrix m, Rect zone) throws IOException; void fermer() { }
+    int n; int fond(int i) { return 0xFF101124; } abstract float[] taille(int i) throws IOException; abstract void dessiner(Bitmap b, int i, Matrix m, Rect zone) throws IOException; void fermer() { }
 
     static Pages pdf(File f) throws IOException {
         final ParcelFileDescriptor p = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY); final PdfRenderer r; try { r = new PdfRenderer(p); } catch (IOException | RuntimeException e) { p.close(); throw e; }
@@ -86,7 +86,7 @@ abstract class Pages {
     float[] contenu(int i, String mode) throws IOException { float[] a = taille(i); if (!"deux".equals(mode) || i + 1 >= n) return new float[]{a[0], a[1], 0}; float[] b = taille(i + 1); return new float[]{a[0] + a[0] * .015f + b[0] * a[1] / b[1], a[1], a[1] / b[1]}; }
 
     Bitmap vue(int i, String mode, float z, float x, float y, int l, int h) throws IOException {
-        Bitmap s = Bitmap.createBitmap(l, h, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(s); c.drawColor(0xFF101124); float[] t = contenu(i, mode), p = placer(t[0], t[1], mode, z, x, y, l, h), a = taille(i);
+        Bitmap s = Bitmap.createBitmap(l, h, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(s); c.drawColor(fond(i)); float[] t = contenu(i, mode), p = placer(t[0], t[1], mode, z, x, y, l, h), a = taille(i);
         page(s, c, i, p[0], p[1], p[2], a, l, h); if (t[2] > 0) page(s, c, i + 1, p[0] * t[2], p[1] + a[0] * 1.015f * p[0], p[2], taille(i + 1), l, h); return s;
     }
     private void page(Bitmap s, Canvas c, int i, float e, float g, float t, float[] a, int l, int h) throws IOException {

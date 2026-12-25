@@ -6,7 +6,8 @@ Télécommande infrarouge universelle pour Android, par **Thousand Labs Games**.
 - **Recherche du bon code** : manuelle, ou automatique toutes les 2 secondes, même si la marque est inconnue.
 - **Vrai écran de climatiseur** : température, modes, ventilation, volets et options connus pour chaque modèle de code.
 - **Séquences**, **programmes horaires**, **widget** de huit raccourcis, touches de volume du téléphone.
-- **Grand écran** : PDF, PowerPoint, Word, photos, vidéos, musiques et planches affichés sur une télé (DLNA), un tableau interactif ou un ordinateur (navigateur), sans rien y installer. Tableau blanc, crayon, pointeur, deux pages côte à côte.
+- **Grand écran** : PDF, PowerPoint, Word, photos, vidéos, musiques et planches affichés sur une télé (DLNA), un tableau interactif ou un ordinateur (navigateur), sans rien y installer. Tableau blanc, crayon, pointeur, deux pages côte à côte. Mode Lecture : texte agrandi et pages coupées au format de l'écran, enregistrable en PDF. Pavé tactile, dessin et clavier depuis le téléphone.
+- **Télés Samsung par Wi-Fi** (2016 et après) : toutes les touches sans viser, et ouverture de la page grand écran sans adresse à taper.
 - **Import** de fichiers `.ir` (format Flipper Zero) et sauvegarde des réglages.
 
 Télécharger : [SunnyDeck.apk](https://github.com/ThousandLabs-Games/Sunny-Deck/releases/latest/download/SunnyDeck.apk) · Site : https://thousandlabs-games.github.io

@@ -26,6 +26,8 @@ import java.util.zip.InflaterInputStream;
 public class MainActivity extends Activity {
     private WebView w; private volatile boolean volume; private String aEnregistrer;
     static volatile boolean visible; private static final java.util.concurrent.ExecutorService ORDRES = java.util.concurrent.Executors.newSingleThreadExecutor(); private final java.util.concurrent.atomic.AtomicBoolean apercuAttend = new java.util.concurrent.atomic.AtomicBoolean();
+    private final Ecran.Message avis = new Ecran.Message() { public void dire(String m) { js("dire(" + JSONObject.quote(m) + ")"); } }; private int aExporter;
+    private static final java.util.concurrent.ExecutorService RESEAU = java.util.concurrent.Executors.newSingleThreadExecutor();
     private final Runnable ecrans = new Runnable() { public void run() { js("window.ecRecu&&ecRecu()"); } };
     private final Runnable majs = new Runnable() { public void run() { js("window.majRecu&&majRecu()"); } };
     private final Runnable recharger = new Runnable() { public void run() { js("recharger()"); } };
@@ -53,9 +55,9 @@ public class MainActivity extends Activity {
     private boolean nuit() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     private void barres(boolean n) { int f = n ? 0xFF12132B : 0xFFEFEFF6; getWindow().setStatusBarColor(f); getWindow().setNavigationBarColor(f); getWindow().getDecorView().setSystemUiVisibility(n ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR); }
     void js(final String s) { runOnUiThread(new Runnable() { public void run() { if (w != null) w.evaluateJavascript(s, null); } }); }
-    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; Ecran.signal = ecrans; visible = true; if (w.getProgress() == 100) recevoir(); js("window.ecRecu&&ecRecu();window.recharger&&recharger();window.majRecu&&majRecu()"); }
+    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; Ecran.signal = ecrans; Ecran.message = avis; visible = true; if (w.getProgress() == 100) recevoir(); js("window.ecRecu&&ecRecu();window.recharger&&recharger();window.majRecu&&majRecu()"); }
     @Override protected void onPause() { super.onPause(); visible = false; Moteur.signal = null; }
-    @Override protected void onDestroy() { if (Ecran.signal == ecrans) Ecran.signal = null; if (w != null) { w.destroy(); w = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { if (Ecran.signal == ecrans) { Ecran.signal = null; Ecran.message = null; } if (w != null) { w.destroy(); w = null; } super.onDestroy(); }
     @Override public void onBackPressed() { w.evaluateJavascript("retour()", new android.webkit.ValueCallback<String>() { public void onReceiveValue(String r) { if ("false".equals(r) || "null".equals(r)) finish(); } }); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); js("theme()"); }
     /** Les touches de volume du téléphone règlent le son de la télé quand sa télécommande est ouverte. */
@@ -71,6 +73,7 @@ public class MainActivity extends Activity {
             if (code == 1) {
                 String nom = "Télécommande"; Cursor c = getContentResolver().query(u, null, null, null, null); if (c != null) { int i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME); if (c.moveToFirst() && i >= 0) nom = c.getString(i); c.close(); }
                 InputStream i = getContentResolver().openInputStream(u); String t = new String(tout(i, 4000000), "UTF-8"); js("fichierLu(" + JSONObject.quote(nom) + "," + JSONObject.quote(t) + ")");
+            } else if (code == 4) { Ecran.UN.exporter(aExporter, u);
             } else if (code == 2 && aEnregistrer != null) { OutputStream o = getContentResolver().openOutputStream(u, "wt"); o.write(aEnregistrer.getBytes("UTF-8")); o.close(); js("dire('Sauvegarde enregistrée')"); }
         } catch (Exception e) { js("dire('Ce fichier n’a pas pu être ouvert')"); }
     }
@@ -107,6 +110,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String ecEtat() { return Ecran.UN.etat(); }
         @JavascriptInterface public void ecAjouter() { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 3); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
         @JavascriptInterface public void ecBlanc() { runOnUiThread(new Runnable() { public void run() { String e = Ecran.UN.demarrer(MainActivity.this); if (e.isEmpty()) { notifications(); Ecran.UN.blanc(); } else js("dire(" + JSONObject.quote(e) + ")"); } }); }
+        @JavascriptInterface public void ecExporter(int id, String nom) { aExporter = id; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf").putExtra(Intent.EXTRA_TITLE, nom.replaceAll("[\\\\/:*?\"<>|]", " ")), 4); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
+        /* Télé Samsung par Wi-Fi */
+        @JavascriptInterface public void wifiChercher() { RESEAU.execute(new Runnable() { public void run() { js("wifiListe(" + TeleWifi.chercher(getApplicationContext()) + ")"); } }); }
+        @JavascriptInterface public void wifiAssocier(final String h) { RESEAU.execute(new Runnable() { public void run() { js("wifiReponse(" + TeleWifi.associer(getApplicationContext(), h) + ")"); } }); }
+        @JavascriptInterface public void wifiOublier(String id) { TeleWifi.oublier(getApplicationContext(), id); }
+        private void wifi(final String id, final String fait, final TeleWifi.Ordre o) { RESEAU.execute(new Runnable() { public void run() { String e = TeleWifi.faire(getApplicationContext(), id, o); if (!e.isEmpty() || !fait.isEmpty()) js("dire(" + JSONObject.quote(e.isEmpty() ? fait : e) + ")"); } }); }
+        @JavascriptInterface public void wifiTexte(String id, final String t) { wifi(id, "Texte envoyé", new TeleWifi.Ordre() { public void faire(Samsung s) throws java.io.IOException { s.texte(t); } }); }
+        @JavascriptInterface public void wifiSouris(String id, final int x, final int y, final boolean clic) { wifi(id, "", new TeleWifi.Ordre() { public void faire(Samsung s) throws java.io.IOException { if (clic) s.clic(); else s.souris(x, y); } }); }
+        /** Ouvre la page du grand écran dans le navigateur de la télé : aucune adresse à taper. */
+        @JavascriptInterface public void wifiOuvrir(String id) { final String a = Ecran.UN.adresse(); if (a.isEmpty()) { js("dire('Choisissez d’abord un fichier')"); return; } wifi(id, "Page demandée. Répondez Oui quand le numéro s’affiche.", new TeleWifi.Ordre() { public void faire(Samsung s) throws java.io.IOException { s.ouvrir(a); } }); }
         @JavascriptInterface public void ecArreter() { ORDRES.execute(new Runnable() { public void run() { Ecran.UN.arreter(); } }); }
         @JavascriptInterface public void ecOrdre(final String q) { ORDRES.execute(new Runnable() { public void run() { try { Http.Requete r = new Http.Requete(); Http.lire(q, r.params); Ecran.UN.ordre(r, true); } catch (Exception e) { js("dire('Cette page est illisible')"); } } }); }
         @JavascriptInterface public void ecApercu(final int l) { if (!apercuAttend.compareAndSet(false, true)) return; ORDRES.execute(new Runnable() { public void run() { apercuAttend.set(false); try { Object[] a = Ecran.UN.apercu(Math.max(200, Math.min(1080, l))); js("ecImage(" + (a == null ? "'',0" : "'" + android.util.Base64.encodeToString((byte[]) a[0], android.util.Base64.NO_WRAP) + "'," + a[1]) + ")"); } catch (Throwable e) { js("ecImage('',0)"); } } }); }

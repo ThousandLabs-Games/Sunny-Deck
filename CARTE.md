@@ -15,6 +15,9 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Grand écran : dessin des pages, cadrage | Pages.java | `placer`, `vue` |
 | Grand écran : page affichée par la télé ou le tableau | assets/ecran.html | JavaScript ES5 obligatoire (vieilles télés) |
 | Grand écran : commande sur le téléphone | assets/appli.js | `V.ecran`, `dessinerEcran`, `ecGestes` |
+| Mise en page « Lecture » : où couper ; dessin ; PDF enregistré | Decoupe.java ; Lecture.java ; PdfImages.java, `Ecran.exporter` | |
+| Pavé tactile : gestes du téléphone, rejeu sur l'écran | `Ecran.geste` ; assets/appli.js `V.pave` ; assets/ecran.html `gesteDe` | un seul écran, le « chef », exécute les clics |
+| Télés Samsung par Wi-Fi | Samsung.java (liaison), TeleWifi.java (accords), assets/appli.js `V.wifi`, `WK` | touche = `W<télé>,KEY_…` |
 | Serveur local et client réseau ; télés DLNA | Http.java ; Upnp.java | Java pur, essayés sans téléphone |
 | PowerPoint et Word vers PDF | Convertir.java, outils/convertisseur | `npm install && node build.mjs` refait assets/conv/conv.js |
 | Notification et maintien en veille | EcranService.java | |

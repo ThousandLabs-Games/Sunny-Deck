@@ -24,7 +24,7 @@ final class Moteur {
             return r;
         }
         if (pas.has("clim")) return clim(c, pas.optString("a"), pas.optString("clim"));
-        return Infra.envoyer(c, pas.optString("c"));
+        String k = pas.optString("c"); return k.startsWith("W") ? TeleWifi.touche(c, k) : Infra.envoyer(c, k);
     }
     /** Certaines clims ne reçoivent que les changements : il faut donc retenir le dernier réglage envoyé. */
     static String clim(Context c, String id, String etat) {

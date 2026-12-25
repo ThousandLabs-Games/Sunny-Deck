@@ -24,7 +24,7 @@ for _ in range(30):
 for f in sorted(glob.glob('outils/test_ecran/docs/*')): sh(f'push {f} /sdcard/Download/'); sh(f'shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{os.path.basename(f)}')
 dire(sh('install app/build/outputs/apk/release/app-release.apk').decode()); sh('shell settings put global hide_error_dialogs 1'); time.sleep(20); dire(sh('shell ls -l /sdcard/Download').decode()); sh(f'shell pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c'); sh(f'shell am start -n {P}/com.thousandlabs.telecommande.MainActivity'); time.sleep(8); toucher('(wait|close app)', 1)
 v(toucher('Écran'), 'onglet Écran'); ph('01-vide')
-premier = True
+premier = True; faux = subprocess.Popen([sys.executable, 'outils/test_ecran/fausse_samsung.py']); import atexit; atexit.register(faux.kill)
 for f in ('Cours.pdf', 'Expose.pptx', 'Rapport.docx', 'Photo.jpg', 'Planches.cbz', 'Film.webm'):
     toucher('Choisir des fichiers' if premier else 'Ajouter')
     time.sleep(2)
@@ -46,14 +46,24 @@ with sync_playwright() as pw:
     v(toucher('Oui'), 'accord donné'); time.sleep(4); v(p.is_hidden('#attente') and p.locator('img.v').count() == 1, 'document affiché'); p.screenshot(path='sortie/e2-pdf.png'); ph('06-connecte')
     v(b.new_context().request.get('http://localhost:8080/vue').status == 403, 'autre visiteur refusé'); v(x.request.post('http://localhost:8080/ordre', data='a=suivant').status in (403, 404), 'ordre sans marque de la page ignoré')
     def bar(i): p.mouse.move(900, 500); p.mouse.move(905, 505); p.wait_for_timeout(300); p.click('#' + i); p.wait_for_timeout(1800)
-    bar('suiv'); p.screenshot(path='sortie/e3-pdf-descendu.png'); bar('m2'); p.screenshot(path='sortie/e4-deux.png')
+    v('on' in p.get_attribute('#m0', 'class'), 'Lecture par défaut : ' + p.inner_text('#cp')); bar('suiv'); p.screenshot(path='sortie/e3-pdf-descendu.png'); bar('m3'); p.screenshot(path='sortie/e4-deux.png')
     def ouvrir(n): p.mouse.move(900, 500); p.mouse.move(905, 505); p.wait_for_timeout(300); p.click('#liste'); p.wait_for_timeout(300); c = p.locator('#cote button', has_text=n); ok = c.count() == 1; v(ok, 'prêt : ' + n); c.click() if ok else p.mouse.click(1500, 500); p.wait_for_timeout(3000); return ok
     if ouvrir('Expose'): v('/ 5' in p.inner_text('#cp'), '5 diapos : ' + p.inner_text('#cp')); p.screenshot(path='sortie/e5-pptx.png'); bar('suiv'); bar('suiv'); bar('suiv'); p.screenshot(path='sortie/e6-graphiques.png'); ph('07-pptx')
-    if ouvrir('Rapport'): v('/ 2' in p.inner_text('#cp'), '2 pages : ' + p.inner_text('#cp')); p.screenshot(path='sortie/e7-docx.png')
+    if ouvrir('Rapport'): v(re.search('/ [3-6]', p.inner_text('#cp')), 'Word en lecture : ' + p.inner_text('#cp')); p.screenshot(path='sortie/e7-docx.png')
     if ouvrir('Photo'): p.screenshot(path='sortie/e8-photo.png')
-    if ouvrir('Planches'): v('/ 3' in p.inner_text('#cp'), '3 planches'); bar('m2'); p.screenshot(path='sortie/e9-planches.png')
+    if ouvrir('Planches'): v('/ 3' in p.inner_text('#cp'), '3 planches'); bar('m3'); p.screenshot(path='sortie/e9-planches.png')
     if ouvrir('Film'):
-        p.wait_for_timeout(2500); t = p.evaluate("vid.currentTime"); v(t > 1, f'film lu, {t:.1f} s'); q = x.request.get('http://localhost:8080/m/6', headers={'Range': 'bytes=100-199'}); v(q.status == 206 and len(q.body()) == 100, 'lecture partielle'); p.screenshot(path='sortie/e10-film.png'); ph('08-film'); bar('jp'); v(p.evaluate('vid.paused'), 'pause')
+        p.wait_for_timeout(2500); t = p.evaluate("vid.currentTime"); v(t > 1, f'film lu, {t:.1f} s'); q = x.request.get('http://localhost:8080/m/6', headers={'Range': 'bytes=100-199'}); v(q.status == 206 and len(q.body()) == 100, 'lecture partielle'); p.screenshot(path='sortie/e10-film.png'); ph('08-film'); bar('m2'); v('plein' in p.get_attribute('#vid', 'class'), 'vidéo sans bandes'); bar('jp'); v(p.evaluate('vid.paused'), 'pause')
+    # pavé tactile
+    haut = lambda: [sh('shell input swipe 540 700 540 1900 200') for _ in range(4)]; bas = lambda: [sh('shell input swipe 540 1900 540 700 300') for _ in range(4)]
+    f = "(()=>{const c=document.querySelector('#toile'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>0;return n})()"
+    ouvrir('Expose'); haut(); v('/ 5' in p.inner_text('#cp'), 'faire défiler le téléphone ne tourne pas les pages'); v(toucher('Pavé tactile'), 'pavé ouvert'); time.sleep(1); sh('shell input swipe 400 900 700 1100 500'); time.sleep(1); v(p.is_visible('#cu'), 'flèche : ' + p.evaluate("cu.style.left+' '+cu.style.top")); ph('13-pave'); p.screenshot(path='sortie/e12-fleche.png')
+    toucher('Dessiner'); time.sleep(1); sh('shell input swipe 200 650 800 800 600'); time.sleep(2); v(p.evaluate(f) > 800, 'dessin du téléphone visible'); ph('14-dessin'); p.screenshot(path='sortie/e13-dessin.png'); toucher('Retour')
+    # PDF prêt pour le tableau
+    bas(); toucher('Options : Rapport.docx'); toucher('Enregistrer pour le tableau.*'); time.sleep(3); ph('15-enregistrer'); toucher('SAVE'); time.sleep(12); ph('16-enregistre'); q = sh('shell ls /sdcard/Download /sdcard/Documents').decode(); n = next((x for x in q.splitlines() if 'tableau' in x), ''); subprocess.run(['adb', 'pull', '/sdcard/Download/' + n.replace('\\', ''), 'sortie/tableau.pdf']); r = subprocess.run('pdfinfo sortie/tableau.pdf; pdftoppm -r 60 -png sortie/tableau.pdf sortie/t', shell=True, capture_output=True, text=True).stdout; v('960 x 540' in r, 'PDF pour le tableau : ' + ' '.join(re.findall(r'(?:Pages|Page size|File size):.*', r)))
+    # télé Samsung par Wi-Fi
+    toucher('Appareils'); toucher('Ajouter un appareil'); toucher('Télévision'); toucher('Télé Samsung par Wi-Fi.*'); time.sleep(7); ph('17-wifi'); [sh(f'shell input tap 300 {y}') for t, _, y in noeuds() if t == 'Ajouter']; sh('shell input text 10.0.2.2'); sh('shell input keyevent 111'); time.sleep(1); toucher('Ajouter'); time.sleep(6); ph('18-nom'); sh('shell input keyevent 66'); time.sleep(3); sam = lambda: open('sortie/samsung.txt').read() if os.path.exists('sortie/samsung.txt') else ''
+    toucher('Volume plus'); time.sleep(2); toucher('Grand écran'); time.sleep(3); ph('19-tele-wifi'); v('KEY_VOLUP' in sam(), 'touche reçue par la télé Wi-Fi'); v(re.search(r'URL http://10\.0\.2\.\d+:8080/', sam()), 'page ouverte sur la télé'); dire(sam()); toucher('Retour'); toucher('Écran')
     # télé DLNA simulée
     ip = re.search(rb'src (\S+)', sh('shell ip route get 10.0.2.2'))[1].decode(); BT = sorted(glob.glob(os.environ['ANDROID_HOME'] + '/build-tools/*'))[-1]; os.makedirs('/tmp/t', exist_ok=True)
     subprocess.run(f'javac -nowarn --release 8 -d /tmp/t outils/test_ecran/FausseTele.java 2>/dev/null; {BT}/d8 --output /tmp/t/tele.zip /tmp/t/*.class', shell=True); sh('push /tmp/t/tele.zip /data/local/tmp/tele.zip')
@@ -67,4 +77,4 @@ with sync_playwright() as pw:
     for _ in range(4): sh('shell input swipe 540 1900 540 400 200')
     v(toucher('Arrêter l’affichage'), 'arrêt demandé'); toucher('Arrêter'); p.wait_for_timeout(9000); ph('10-arret'); v(p.is_visible('#attente'), 'écran prévenu de l’arrêt'); p.screenshot(path='sortie/e11-fin.png'); dire('ERREURS', err); rate |= bool(err)
 l = sh('logcat -d').decode(errors='ignore'); g = [x for x in l.splitlines() if re.search(r'FATAL|AndroidRuntime|telecommande', x)]; dire('\n'.join(g[-40:])); v('FATAL EXCEPTION' not in l, 'aucun plantage'); v('Service' not in sh('shell dumpsys activity services ' + P).decode().replace('ACTIVITY MANAGER SERVICES', '') or 'EcranService' not in sh('shell dumpsys activity services ' + P).decode(), 'service arrêté')
-sys.exit(rate)
+faux.terminate(); sys.exit(rate)

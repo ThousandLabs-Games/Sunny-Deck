@@ -102,3 +102,8 @@ input[type=range]{width:100%;accent-color:var(--b);height:36px}.ecl2>div{display
 .li>.cu{background:var(--c2)}.li .ecf{display:flex;align-items:center;gap:12px;text-align:left;min-height:44px;overflow-wrap:anywhere}.li>div:has(.ecf){padding-right:4px}
 .nu{font:400 64px/1.1 Titre,sans-serif;text-align:center;color:var(--b);margin:6px 0 18px}.nu.ad{font-size:27px;background:var(--c);border-radius:14px;padding:14px 6px;margin-bottom:8px;-webkit-user-select:text;user-select:text}
 #feuille .li .mb{min-height:38px}
+
+.ecm button{line-height:1.15}.ecx2{margin:8px 4px 12px;min-height:38px}.ecn .k small{display:block}.bt.s.ac{background:var(--b);color:var(--bt)}
+.pave{height:46vh;margin:12px 0;border-radius:22px;background:var(--c);box-shadow:var(--omb);border:2px dashed var(--bord);touch-action:none;display:grid;place-items:center;position:relative;overflow:hidden}.pave span{color:var(--e2);font-size:14px;text-align:center;padding:0 34px;pointer-events:none}
+.pave.des{height:auto;width:100%;border:0;border-radius:14px;background:#fff}.pave.des img,.pave.des canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.pave.des img:not([src]){visibility:hidden}
+.pvo{display:flex;gap:8px;margin-bottom:12px}.pvo button{flex:1;height:50px;border-radius:14px;background:var(--c);box-shadow:var(--omb);display:grid;place-items:center;border:2px solid transparent}.pvo .on{border-color:var(--b)}.pvo i{width:24px;height:24px;border-radius:50%;border:2px solid var(--bord)}

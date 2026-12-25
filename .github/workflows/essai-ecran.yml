@@ -23,7 +23,7 @@ jobs:
       - name: Navigateur du grand écran et fichiers d'essai
         run: |
           pip install -q playwright pillow && playwright install --with-deps chromium > /dev/null
-          sudo apt-get install -y -q ffmpeg > /dev/null
+          sudo apt-get install -y -q ffmpeg poppler-utils > /dev/null
           cd outils/test_ecran/docs
           ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=24:duration=12 -f lavfi -i sine=duration=12 -c:v libvpx -c:a libvorbis Film.webm
           python3 -c "
