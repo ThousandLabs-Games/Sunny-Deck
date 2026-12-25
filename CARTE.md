@@ -17,6 +17,9 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Grand écran : commande sur le téléphone | assets/appli.js | `V.ecran`, `dessinerEcran`, `ecGestes` |
 | Mise en page « Lecture » : où couper ; dessin ; PDF enregistré | Decoupe.java ; Lecture.java ; PdfImages.java, `Ecran.exporter` | |
 | Pavé tactile : gestes du téléphone, rejeu sur l'écran | `Ecran.geste` ; assets/appli.js `V.pave` ; assets/ecran.html `gesteDe` | un seul écran, le « chef », exécute les clics |
+| Contrôle complet, côté téléphone | Commande.java (aiguillage), BluetoothClavier.java, Clavier.java (dispositions) ; assets/appli.js `V.total`, `V.ctl`, `ctGestes` | |
+| Contrôle complet, côté écran | Cible.java (service d'accessibilité), assets/appli.js `V.recevoir` | inactif tant qu'il n'est pas activé dans les réglages |
+| Liaison chiffrée entre les deux | Lien.java | Java pur ; nouvelle association seulement si la page de réception est ouverte |
 | Télés Samsung par Wi-Fi | Samsung.java (liaison), TeleWifi.java (accords), assets/appli.js `V.wifi`, `WK` | touche = `W<télé>,KEY_…` |
 | Serveur local et client réseau ; télés DLNA | Http.java ; Upnp.java | Java pur, essayés sans téléphone |
 | PowerPoint et Word vers PDF | Convertir.java, outils/convertisseur | `npm install && node build.mjs` refait assets/conv/conv.js |

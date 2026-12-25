@@ -28,12 +28,13 @@ public class MainActivity extends Activity {
     static volatile boolean visible; private static final java.util.concurrent.ExecutorService ORDRES = java.util.concurrent.Executors.newSingleThreadExecutor(); private final java.util.concurrent.atomic.AtomicBoolean apercuAttend = new java.util.concurrent.atomic.AtomicBoolean();
     private final Ecran.Message avis = new Ecran.Message() { public void dire(String m) { js("dire(" + JSONObject.quote(m) + ")"); } }; private int aExporter;
     private static final java.util.concurrent.ExecutorService RESEAU = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private volatile boolean total; private final Runnable commandes = new Runnable() { public void run() { js("window.ctRecu&&ctRecu()"); } };
     private final Runnable ecrans = new Runnable() { public void run() { js("window.ecRecu&&ecRecu()"); } };
     private final Runnable majs = new Runnable() { public void run() { js("window.majRecu&&majRecu()"); } };
     private final Runnable recharger = new Runnable() { public void run() { js("recharger()"); } };
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); if (b == null) intention = getIntent(); w = new WebView(this); boolean n = nuit(); w.setBackgroundColor(n ? 0xFF12132B : 0xFFEFEFF6); setContentView(w); barres(n);
+        super.onCreate(b); if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); if (b == null) intention = getIntent(); w = new WebView(this); boolean n = nuit(); w.setBackgroundColor(n ? 0xFF12132B : 0xFFEFEFF6); setContentView(w); barres(n);
         WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(true); s.setAllowContentAccess(false); s.setTextZoom(100); s.setBlockNetworkLoads(true);
         w.setOverScrollMode(View.OVER_SCROLL_NEVER); w.setVerticalScrollBarEnabled(false); w.addJavascriptInterface(new Pont(), "A");
         w.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { return true; } });
@@ -55,19 +56,22 @@ public class MainActivity extends Activity {
     private boolean nuit() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     private void barres(boolean n) { int f = n ? 0xFF12132B : 0xFFEFEFF6; getWindow().setStatusBarColor(f); getWindow().setNavigationBarColor(f); getWindow().getDecorView().setSystemUiVisibility(n ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR); }
     void js(final String s) { runOnUiThread(new Runnable() { public void run() { if (w != null) w.evaluateJavascript(s, null); } }); }
-    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; Ecran.signal = ecrans; Ecran.message = avis; visible = true; if (w.getProgress() == 100) recevoir(); js("window.ecRecu&&ecRecu();window.recharger&&recharger();window.majRecu&&majRecu()"); }
-    @Override protected void onPause() { super.onPause(); visible = false; Moteur.signal = null; }
-    @Override protected void onDestroy() { if (Ecran.signal == ecrans) { Ecran.signal = null; Ecran.message = null; } if (w != null) { w.destroy(); w = null; } super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; Ecran.signal = ecrans; Ecran.message = avis; Commande.signal = commandes; Cible.signal = commandes; visible = true; if (w.getProgress() == 100) recevoir(); js("window.ecRecu&&ecRecu();window.recharger&&recharger();window.majRecu&&majRecu()"); }
+    @Override protected void onPause() { super.onPause(); visible = false; Cible.page = false; Moteur.signal = null; }
+    @Override protected void onDestroy() { if (Ecran.signal == ecrans) { Ecran.signal = null; Ecran.message = null; } if (Commande.signal == commandes) Commande.signal = null; if (Cible.signal == commandes) Cible.signal = null; if (w != null) { w.destroy(); w = null; } super.onDestroy(); }
     @Override public void onBackPressed() { w.evaluateJavascript("retour()", new android.webkit.ValueCallback<String>() { public void onReceiveValue(String r) { if ("false".equals(r) || "null".equals(r)) finish(); } }); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); js("theme()"); }
     /** Les touches de volume du téléphone règlent le son de la télé quand sa télécommande est ouverte. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        int k = e.getKeyCode(); if (!volume && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) && Ecran.UN.volume2(k == KeyEvent.KEYCODE_VOLUME_UP, e.getAction() == KeyEvent.ACTION_DOWN)) return true;
+        int k = e.getKeyCode(); if (total && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) && Commande.UN.volume(k == KeyEvent.KEYCODE_VOLUME_UP, e.getAction() == KeyEvent.ACTION_DOWN)) return true;
+        if (!volume && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) && Ecran.UN.volume2(k == KeyEvent.KEYCODE_VOLUME_UP, e.getAction() == KeyEvent.ACTION_DOWN)) return true;
         if (volume && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) { if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() % 3 == 0) js("volPhysique(" + (k == KeyEvent.KEYCODE_VOLUME_UP) + ")"); return true; }
         return super.dispatchKeyEvent(e);
     }
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { super.onRequestPermissionsResult(code, p, r); if (code == 6) { ordre("a=btDemarrer"); js("window.ctRecu&&ctRecu()"); } }
+    private void ordre(String q) { Http.Requete r = new Http.Requete(); Http.lire(q, r.params); Commande.UN.ouvrir(this).ordre(r); }
     @Override protected void onActivityResult(int code, int r, Intent d) {
-        super.onActivityResult(code, r, d); if (code == 3) { if (r != RESULT_OK || d == null) return; java.util.ArrayList<Uri> l = new java.util.ArrayList<>(); android.content.ClipData c = d.getClipData(); if (c != null) for (int i = 0; i < c.getItemCount(); i++) l.add(c.getItemAt(i).getUri()); else l.add(d.getData()); montrer(l); return; }
+        super.onActivityResult(code, r, d); if (code == 7) { ordre("a=btDemarrer"); return; } if (code == 3) { if (r != RESULT_OK || d == null) return; java.util.ArrayList<Uri> l = new java.util.ArrayList<>(); android.content.ClipData c = d.getClipData(); if (c != null) for (int i = 0; i < c.getItemCount(); i++) l.add(c.getItemAt(i).getUri()); else l.add(d.getData()); montrer(l); return; }
         if (r != RESULT_OK || d == null || d.getData() == null) return; final Uri u = d.getData();
         try {
             if (code == 1) {
@@ -111,6 +115,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void ecAjouter() { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 3); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
         @JavascriptInterface public void ecBlanc() { runOnUiThread(new Runnable() { public void run() { String e = Ecran.UN.demarrer(MainActivity.this); if (e.isEmpty()) { notifications(); Ecran.UN.blanc(); } else js("dire(" + JSONObject.quote(e) + ")"); } }); }
         @JavascriptInterface public void ecExporter(int id, String nom) { aExporter = id; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf").putExtra(Intent.EXTRA_TITLE, nom.replaceAll("[\\\\/:*?\"<>|]", " ")), 4); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
+        /* Contrôle de tout un écran */
+        @JavascriptInterface public String ctEtat() { return Commande.UN.ouvrir(MainActivity.this).etat(); }
+        @JavascriptInterface public void ctOrdre(String q) { ordre(q); }
+        @JavascriptInterface public void ctVolume(boolean b) { total = b; }
+        @JavascriptInterface public void ctBluetooth(final String quoi) { runOnUiThread(new Runnable() { public void run() { try { if (quoi.equals("permission")) { if (Build.VERSION.SDK_INT >= 31) requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"}, 6); } else if (quoi.equals("allumer")) startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE), 7); else startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(android.bluetooth.BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300), 8); } catch (RuntimeException e) { js("dire('Impossible d’ouvrir le réglage Bluetooth')"); } } }); }
+        @JavascriptInterface public String ciEtat() { return Cible.etat(MainActivity.this); }
+        @JavascriptInterface public void ciPage(boolean b) { Cible.page = b && visible; }
+        @JavascriptInterface public void ciRepondre(boolean b) { Cible.repondre(b); }
+        @JavascriptInterface public void ciOublier(String id) { Cible.oublier(MainActivity.this, id); }
+        @JavascriptInterface public void ciReglages(boolean fiche) { try { startActivity(fiche ? new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())) : new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception e) { js("dire('Réglages introuvables sur cet appareil')"); } }
         /* Télé Samsung par Wi-Fi */
         @JavascriptInterface public void wifiChercher() { RESEAU.execute(new Runnable() { public void run() { js("wifiListe(" + TeleWifi.chercher(getApplicationContext()) + ")"); } }); }
         @JavascriptInterface public void wifiAssocier(final String h) { RESEAU.execute(new Runnable() { public void run() { js("wifiReponse(" + TeleWifi.associer(getApplicationContext(), h) + ")"); } }); }
