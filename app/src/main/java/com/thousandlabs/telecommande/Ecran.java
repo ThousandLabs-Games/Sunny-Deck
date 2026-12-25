@@ -163,11 +163,11 @@ final class Ecran {
     /** Une vidéo destinée à la page d'une télé Samsung passe par le lecteur de la télé, quand elle l'accepte. Vrai si c'est parti. */
     private boolean autoDirect() {
         if (tele != null || autoNon || !c.getSharedPreferences("ecran", 0).getBoolean("direct", true)) return false; Client s = null; int n = 0; long m = System.currentTimeMillis(); for (Client k : clients) if (k.etat == 1 && m - k.vu < 50000) { n++; s = k; }
-        if (n != 1 || !s.nom.equals("Écran Samsung")) return false; for (Upnp.Tele t : trouves) if (t.hote.equals(s.ip)) { if (courant == null || !courant.type.equals("video")) return false; auto = true; pos = posIci(); posA = m; vv++; prendre(t); return true; }
+        if (n != 1 || !s.nom.equals("Écran Samsung")) return false; for (Upnp.Tele t : trouves) if (t.hote.equals(s.ip)) { if (courant == null || !courant.type.equals("video") || vue.mode.equals("large")) return false; /* « Remplir l'écran » n'existe que dans le navigateur */ auto = true; pos = posIci(); posA = m; vv++; prendre(t); return true; }
         if (!s.cherchee) { s.cherchee = true; chercher(); } return false;
     }
     /** Retour à la page du navigateur, là où la vidéo en était. */
-    private void quitterDirect() { pos = posIci(); posA = System.currentTimeMillis(); tele = null; auto = false; autoNon = true; teleErr = teleEtat = ""; change(false); }
+    private void quitterDirect() { pos = posIci(); posA = System.currentTimeMillis(); tele = null; if (auto) autoNon = true; auto = false; teleErr = teleEtat = ""; change(false); }
     /** Position estimée maintenant : la télé ne la donne que toutes les deux secondes. */
     private double posIci() { return joue && dur > 0 ? Math.min(dur, pos + (System.currentTimeMillis() - posA) / 1000.0) : pos; }
     private void prendre(Upnp.Tele t) { tele = t; teleErr = mediaErr = ""; teleEtat = "Connexion…"; volume = -1; lireVolume(t); change(false); versTele(); }
