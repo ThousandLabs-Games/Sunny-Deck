@@ -23,7 +23,10 @@ def lancer(port, journal=None):
                 if len(a) < 2: return
                 n = a[1] & 127; assert a[1] & 128; n = struct.unpack('>H', f.read(2))[0] if n == 126 else n; m = f.read(4); b = bytes(q ^ m[i & 3] for i, q in enumerate(f.read(n)))
                 if a[0] & 15 == 10: assert b == b'hi'; continue
-                p = json.loads(b)['params']; t = p.get('TypeOfRemote'); noter(p['DataOfCmd'] if t == 'SendRemoteKey' else 'TEXTE ' + base64.b64decode(p['Cmd']).decode() if t == 'SendInputString' else 'SOURIS %d %d' % (p['Position']['x'], p['Position']['y']) if p.get('Cmd') == 'Move' else 'URL ' + p['data']['metaTag'] if p.get('event') == 'ed.apps.launch' else str(p.get('Cmd', t))) if t != 'SendInputEnd' else None
+                p = json.loads(b)['params']; t = p.get('TypeOfRemote'); noter(p['DataOfCmd'] if t == 'SendRemoteKey' else 'TEXTE ' + base64.b64decode(p['Cmd']).decode() if t == 'SendInputString' else 'SOURIS %d %d' % (p['Position']['x'], p['Position']['y']) if p.get('Cmd') == 'Move' else 'URL ' + p['data']['metaTag'] if p.get('event') == 'ed.apps.launch' else str(p.get('Cmd', t))) if t != 'SendInputEnd' else noter('FIN')
+                if p.get('DataOfCmd') == 'KEY_ENTER': env({'event': 'ms.remote.imeStart', 'data': 'text'})
+                if t == 'SendInputString': env({'event': 'ms.remote.imeUpdate', 'data': p['Cmd']})
+                if t == 'SendInputEnd': env({'event': 'ms.remote.imeEnd'})
         except Exception as e: noter('ERR ' + repr(e)) if not isinstance(e, (OSError, ssl.SSLError)) else None
     def boucle():
         while True: threading.Thread(target=client, args=(s.accept()[0],), daemon=True).start()
