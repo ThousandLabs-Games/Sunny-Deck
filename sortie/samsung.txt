@@ -1,0 +1,10 @@
+KEY_VOLUP
+KEY_ENTER
+TEXTE b
+TEXTE bon
+TEXTE bonj
+TEXTE bonjo
+TEXTE bonjou
+TEXTE bonjour
+FIN
+URL http://10.0.2.16:8080/

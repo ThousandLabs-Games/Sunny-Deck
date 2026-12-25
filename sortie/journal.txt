@@ -1,0 +1,166 @@
+Performing Streamed Install
+Success
+
+total 884
+-rw-rw---- 1 u0_a201 media_rw  29681 2026-12-25 21:26 Cours.pdf
+-rw-rw---- 1 u0_a201 media_rw  59015 2026-12-25 21:26 Expose.pptx
+-rw-rw---- 1 u0_a201 media_rw 673010 2026-12-25 21:28 Film.webm
+-rw-rw---- 1 u0_a201 media_rw  30605 2026-12-25 21:28 Photo.jpg
+-rw-rw---- 1 u0_a201 media_rw  36645 2026-12-25 21:28 Planches.cbz
+-rw-rw---- 1 u0_a201 media_rw  37759 2026-12-25 21:26 Rapport.docx
+
+introuvable (wait|close app) ['Sunny Deck', 'Sunny Deck', 'Options', 'Guide', 'Aucun émetteur infrarouge détecté : les touches s’affichent, mais rien ne sera envoyé.', 'Aucun appareil', 'Ajoutez votre télévision, votre climatiseur ou tout autre appareil à télécommande.', 'Ajouter un appareil', 'Appareils', 'Écran', 'Séquences', 'Programmes', 'Applis']
+ok    onglet Écran
+['Sunny Deck', 'Écran', 'Guide', 'Choisir l’écran Télé, tableau interactif, ordinateur', 'Aperçu du grand écran', 'Masquer le grand écran', 'Précédent', '1 / 4 page 1', 'Suivant', 'Lecture', 'Tout voir', 'Remplir l’écran', 'Deux pages', 'Texte agrandi, sans les marges. Les pages sont coupées au format de l’écran, jamais au milieu d’une ligne.', 'Pointeur', 'Pavé tactile', 'Fichiers', 'Cours.pdf 2 pages', 'Options : Cours.pdf', 'Expose.pptx 5 pages', 'Options : Expose.pptx', 'Rapport.docx 2 pages', 'Options : Rapport.docx', 'Photo.jpg Image', 'Options : Photo.jpg', 'Planches.cbz 3 pages', 'Options : Planches.cbz', 'Film.webm Vidéo, 360p', 'Options : Film.webm', 'Ajouter', 'Tableau blanc', 'Contrôler tout l’écran', 'Clavier de la télé Samsung', 'Arrêter l’affichage', 'Appareils', 'Écran', 'Séquences', 'Programmes', 'Applis']
+notification ['Affichage sur grand écran', 'AT Translated Set 2 keyboard configured', 'Serial console enabled']
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{e1b68f9 u0 com.thousandlabs.sunnydeck/com.thousandlabs.telecommande.EcranService c:com.thousandlabs.sunnydeck}
+    intent={cmp=com.thousandlabs.sunnydeck/com.thousandlabs.telecommande.EcranService}
+    packageName=com.thousandlabs.sunnydeck
+    processName=com.thousandlabs.sunnydeck
+    targetSdkVersion=34
+    baseDir=/data/app/~~hGy2oQzOGZ1jIRddYgTYwg==/com.thousandlabs.sunnydeck-RwYQn7E4RhWaPNzb6X2YlA==/base.apk
+    dataDir=/data/user/0/com.thousandlabs.sunnydeck
+    app=ProcessRecord{12dc12d 3940:com.thousandlabs.sunnydeck/u0a209}
+    useNewWiuLogic_forCapabilities()=false
+    useNewWiuLogic_forStart()=false
+    useNewBfslLogic()=false
+    mAllowWiu_noBinding=PROC_STATE_TOP
+    mAllowWiu_inBindService=DENIED
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=PROC_STATE_TOP
+    getF
+ok    demande affichée 98
+ok    rien n’est visible avant l’accord
+ok    même numéro sur le téléphone
+ok    accord donné
+ok    document affiché
+ok    autre visiteur refusé
+ok    ordre sans marque de la page ignoré
+ok    Lecture par défaut : 1 / 4
+ok    prêt : Expose
+ok    5 diapos : 1 / 5
+ok    prêt : Rapport
+ok    Word en lecture : 1 / 4
+ok    prêt : Photo
+ok    prêt : Planches
+ok    3 planches
+ok    prêt : Film
+ok    film lu, 5.4 s
+ok    lecture partielle
+ok    lecteur de la télé, sans cookie
+ok    jeton faux refusé
+ok    vidéo animée sur le téléphone (1385)
+ok    masquer
+ok    grand écran noir, vidéo en pause
+ok    reprise là où elle s'était arrêtée : 10.1 puis 13.5
+ok    vidéo sans bandes
+ok    pause
+ok    prêt : Expose
+ok    faire défiler le téléphone ne tourne pas les pages
+ok    pavé ouvert
+ok    flèche : 91.07% 98.68%
+ok    dessin du téléphone visible
+ok    PDF pour le tableau : Pages:           4 Page size:       960 x 540 pts File size:       937174 bytes
+ok    clavier ouvert tout seul
+ok    clavier du téléphone visible
+ok    lettres reçues en direct
+ok    Entrée termine la saisie
+ok    touche reçue par la télé Wi-Fi
+ok    page ouverte sur la télé
+KEY_VOLUP
+KEY_ENTER
+TEXTE b
+TEXTE bon
+TEXTE bonj
+TEXTE bonjo
+TEXTE bonjou
+TEXTE bonjour
+FIN
+URL http://10.0.2.16:8080/
+
+ok    prêt : Expose
+ok    télé trouvée dans la liste
+ok    diapo reçue par la télé
+ok    diapo suivante envoyée
+ok    prêt : Film
+ok    film reçu en entier
+ok    volume par les boutons du téléphone
+ok    page de la télé
+ok    télé masquée par une image noire
+ok    film renvoyé et repris au bon moment
+ok    jeton faux refusé
+PRETE
+ORDRE SetAVTransportURI 
+RECU 200 image/jpeg 100116 octets, début ffd8, DLNA.ORG_PN=JPEG_LRG;DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=00f00000000000000000000000000000 http://10.0.2.16:8080/d/JETON/2/17.jpg
+ORDRE Play 
+ORDRE SetAVTransportURI 
+RECU 200 image/jpeg 151333 octets, début ffd8, DLNA.ORG_PN=JPEG_LRG;DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=00f00000000000000000000000000000 http://10.0.2.16:8080/d/JETON/2/18.jpg
+ORDRE Play 
+ORDRE SetAVTransportURI 
+RECU 200 video/webm 673010 octets, début 1a45, DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000 http://10.0.2.16:8080/d/JETON/6/19.webm
+ORDRE Play 
+ORDRE SetVolume 16
+ORDRE SetAVTransportURI 
+RECU 200 image/jpeg 12998 octets, début ffd8, DLNA.ORG_PN=JPEG_LRG;DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=00f00000000000000000000000000000 http://10.0.2.16:8080/d/JETON/0/20.jpg
+ORDRE Play 
+ORDRE SetAVTransportURI 
+RECU 200 video/webm 673010 octets, début 1a45, DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000 http://10.0.2.16:8080/d/JETON/6/21.webm
+ORDRE Play 
+ORDRE Seek 00:00:04
+
+ok    prêt : Expose
+ok    télé Samsung acceptée
+ok    vidéo passée en envoi direct toute seule
+ok    bouton de retour
+ok    reprise dans le navigateur à 9.2 s
+ok    écran accepté à nouveau
+ok    prêt : Rapport
+ok    continue téléphone en veille
+ok    arrêt demandé
+ok    écran prévenu de l’arrêt
+ERREURS []
+12-25 21:36:00.083  6364  6364 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 21:36:00.085  6364  6364 I AndroidRuntime: Using default boot image
+12-25 21:36:00.085  6364  6364 I AndroidRuntime: Leaving lock profiling enabled
+12-25 21:36:00.139  6364  6364 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 21:36:01.155  6364  6364 D AndroidRuntime: Shutting down VM
+12-25 21:36:04.044  6385  6385 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 21:36:04.046  6385  6385 I AndroidRuntime: Using default boot image
+12-25 21:36:04.046  6385  6385 I AndroidRuntime: Leaving lock profiling enabled
+12-25 21:36:04.100  6385  6385 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 21:36:05.115  6385  6385 D AndroidRuntime: Shutting down VM
+12-25 21:36:14.074  6411  6411 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 21:36:14.076  6411  6411 I AndroidRuntime: Using default boot image
+12-25 21:36:14.076  6411  6411 I AndroidRuntime: Leaving lock profiling enabled
+12-25 21:36:14.130  6411  6411 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 21:36:15.157  6411  6411 D AndroidRuntime: Shutting down VM
+12-25 21:36:23.955  6444  6444 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 21:36:23.959  6444  6444 I AndroidRuntime: Using default boot image
+12-25 21:36:23.959  6444  6444 I AndroidRuntime: Leaving lock profiling enabled
+12-25 21:36:24.025  6444  6444 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 21:36:25.037  6444  6444 D AndroidRuntime: Shutting down VM
+12-25 21:36:39.106  6517  6517 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 21:36:39.109  6517  6517 I AndroidRuntime: Using default boot image
+12-25 21:36:39.110  6517  6517 I AndroidRuntime: Leaving lock profiling enabled
+12-25 21:36:39.325  6517  6517 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 21:36:40.386  6517  6517 D AndroidRuntime: Shutting down VM
+12-25 21:36:49.704  6548  6548 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 21:36:49.708  6548  6548 I AndroidRuntime: Using default boot image
+12-25 21:36:49.708  6548  6548 I AndroidRuntime: Leaving lock profiling enabled
+12-25 21:36:49.843  6548  6548 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 21:36:51.199  6548  6548 D AndroidRuntime: Shutting down VM
+12-25 21:37:32.199  6653  6653 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 21:37:32.201  6653  6653 I AndroidRuntime: Using default boot image
+12-25 21:37:32.201  6653  6653 I AndroidRuntime: Leaving lock profiling enabled
+12-25 21:37:32.259  6653  6653 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 21:37:33.271  6653  6653 D AndroidRuntime: Shutting down VM
+12-25 21:37:35.159  6674  6674 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 21:37:35.161  6674  6674 I AndroidRuntime: Using default boot image
+12-25 21:37:35.161  6674  6674 I AndroidRuntime: Leaving lock profiling enabled
+12-25 21:37:35.214  6674  6674 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 21:37:36.231  6674  6674 D AndroidRuntime: Shutting down VM
+PLANTAGES []
+ok    aucun plantage de Sunny Deck
+ok    service arrêté
