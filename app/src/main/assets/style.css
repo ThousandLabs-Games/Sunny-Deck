@@ -90,3 +90,15 @@ details{background:var(--c);border-radius:16px;box-shadow:var(--omb);margin-bott
 /* applis */
 nav button{position:relative}.pt1{position:absolute;top:7px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--r)}
 .mb{background:var(--b);color:var(--bt);font-weight:600;font-size:14px;border-radius:12px;padding:0 14px;min-height:40px;flex:none}.li .mb:active{background:var(--b);opacity:.8}.rgt{color:var(--r)}
+
+/* grand écran */
+.ecq{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--b);color:var(--bt);border-radius:18px;padding:12px 16px;margin-bottom:14px;min-height:64px}.ecq .g{flex:1;min-width:0}.ecq b{display:block;font-weight:600;overflow-wrap:anywhere}.ecq small{font-size:13px;opacity:.85}
+.ecq.ok{background:var(--c);color:var(--e);box-shadow:var(--omb)}.ecq.ok>svg:first-child{color:var(--b)}
+.eca{width:100%;max-height:52vh;background:#101124;border-radius:16px;overflow:hidden;touch-action:none;margin-bottom:12px;display:grid;place-items:center;border:2px solid transparent}.eca img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}.eca img:not([src]){visibility:hidden}.eca.pt2{border-color:var(--r)}
+.eca.me{color:#fff;padding:30px 18px;gap:12px;text-align:center;touch-action:auto;overflow-wrap:anywhere}.eca.me svg{width:46px;height:46px;color:var(--o)}
+.ecn{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;margin-bottom:12px}.ecn .k{font-size:17px;font-weight:600}
+.ecm{display:flex;gap:8px;margin-bottom:4px}.ecm button{flex:1;min-width:0;min-height:54px;padding:6px 2px;border-radius:14px;background:var(--c);box-shadow:var(--omb);font-size:13px;display:grid;place-content:center;justify-items:center;gap:3px}.ecm button.on{background:var(--b);color:var(--bt);font-weight:600}.ecm svg{width:20px;height:20px}
+input[type=range]{width:100%;accent-color:var(--b);height:36px}.ecl2>div{display:flex;justify-content:space-between;font-size:13px;color:var(--e2);margin:-4px 4px 10px}.ecv{display:flex;gap:12px;align-items:center;color:var(--e2);margin:0 4px}
+.li>.cu{background:var(--c2)}.li .ecf{display:flex;align-items:center;gap:12px;text-align:left;min-height:44px;overflow-wrap:anywhere}.li>div:has(.ecf){padding-right:4px}
+.nu{font:400 64px/1.1 Titre,sans-serif;text-align:center;color:var(--b);margin:6px 0 18px}.nu.ad{font-size:27px;background:var(--c);border-radius:14px;padding:14px 6px;margin-bottom:8px;-webkit-user-select:text;user-select:text}
+#feuille .li .mb{min-height:38px}

@@ -6,17 +6,20 @@ Télécommande infrarouge universelle pour Android, par **Thousand Labs Games**.
 - **Recherche du bon code** : manuelle, ou automatique toutes les 2 secondes, même si la marque est inconnue.
 - **Vrai écran de climatiseur** : température, modes, ventilation, volets et options connus pour chaque modèle de code.
 - **Séquences**, **programmes horaires**, **widget** de huit raccourcis, touches de volume du téléphone.
+- **Grand écran** : PDF, PowerPoint, Word, photos, vidéos, musiques et planches affichés sur une télé (DLNA), un tableau interactif ou un ordinateur (navigateur), sans rien y installer. Tableau blanc, crayon, pointeur, deux pages côte à côte.
 - **Import** de fichiers `.ir` (format Flipper Zero) et sauvegarde des réglages.
 
 Télécharger : [SunnyDeck.apk](https://github.com/ThousandLabs-Games/Sunny-Deck/releases/latest/download/SunnyDeck.apk) · Site : https://thousandlabs-games.github.io
 
 - **Mes applis** : toutes les applis Android Thousand Labs mises à jour en un geste, depuis GitHub.
 
-Internet ne sert qu'à chercher ces mises à jour sur GitHub. Aucune donnée n'est envoyée.
+Internet ne sert qu'à chercher ces mises à jour sur GitHub. L'affichage sur grand écran reste sur le réseau local, et chaque écran doit être autorisé sur le téléphone. Aucune donnée n'est envoyée.
 
 ## Sources et licences
 - Codes : [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (CC0 1.0), sans son dossier `_Converted_/CSV`.
 - Climatiseurs : [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) (LGPL 2.1), dans `app/src/main/cpp/irremote`. Seul `IRsend_test.h` est de nous.
+- PowerPoint : [pptx-renderer](https://github.com/aiden0z/pptx-renderer) (Apache 2.0). Word : [docx-preview](https://github.com/VolodymyrBaydalka/docxjs) (Apache 2.0). Archives : [JSZip](https://stuk.github.io/jszip/) (MIT). Graphiques : [Apache ECharts](https://echarts.apache.org) (Apache 2.0).
+- Polices des documents : Carlito, Caladea et Liberation (OFL 1.1), textes dans `app/src/main/assets/licences`.
 - Icônes [Lucide](https://lucide.dev) (ISC). Police Lilita One (OFL).
 
 ## Anciennes versions

@@ -25,32 +25,48 @@ import java.util.zip.InflaterInputStream;
 /** L'écran : une page locale (assets/index.html). Elle n'a accès à aucun site ; seul MisesAJour parle à GitHub. */
 public class MainActivity extends Activity {
     private WebView w; private volatile boolean volume; private String aEnregistrer;
+    static volatile boolean visible; private static final java.util.concurrent.ExecutorService ORDRES = java.util.concurrent.Executors.newSingleThreadExecutor(); private final java.util.concurrent.atomic.AtomicBoolean apercuAttend = new java.util.concurrent.atomic.AtomicBoolean();
+    private final Runnable ecrans = new Runnable() { public void run() { js("window.ecRecu&&ecRecu()"); } };
     private final Runnable majs = new Runnable() { public void run() { js("window.majRecu&&majRecu()"); } };
     private final Runnable recharger = new Runnable() { public void run() { js("recharger()"); } };
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); w = new WebView(this); boolean n = nuit(); w.setBackgroundColor(n ? 0xFF12132B : 0xFFEFEFF6); setContentView(w); barres(n);
+        super.onCreate(b); if (b == null) intention = getIntent(); w = new WebView(this); boolean n = nuit(); w.setBackgroundColor(n ? 0xFF12132B : 0xFFEFEFF6); setContentView(w); barres(n);
         WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(true); s.setAllowContentAccess(false); s.setTextZoom(100); s.setBlockNetworkLoads(true);
         w.setOverScrollMode(View.OVER_SCROLL_NEVER); w.setVerticalScrollBarEnabled(false); w.addJavascriptInterface(new Pont(), "A");
         w.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { return true; } });
-        w.setWebViewClient(new WebViewClient() { @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; } });
+        w.setWebViewClient(new WebViewClient() { @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; } @Override public void onPageFinished(WebView v, String u) { recevoir(); } });
         w.loadUrl("file:///android_asset/index.html");
     }
+    private Intent intention;
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); intention = i; }
+    /** Fichiers envoyés par le menu Partager d'une autre appli, ou retour depuis la notification. */
+    private void recevoir() {
+        Intent i = intention; intention = null; if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return; java.util.ArrayList<Uri> l = new java.util.ArrayList<>();
+        try { if (Intent.ACTION_SEND.equals(i.getAction())) l.add((Uri) i.getParcelableExtra(Intent.EXTRA_STREAM)); else if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) { java.util.ArrayList<Uri> z = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (z != null) l.addAll(z); } else if (!"ecran".equals(i.getStringExtra("onglet"))) return; } catch (RuntimeException e) { return; }
+        montrer(l); js("window.ecOuvrir&&ecOuvrir()");
+    }
+    private void montrer(java.util.List<Uri> l) {
+        boolean un = false; for (Uri u : l) if (u != null && "content".equals(u.getScheme()) && !getPackageName().equals(u.getAuthority())) { if (!un) { String e = Ecran.UN.demarrer(this); if (!e.isEmpty()) { js("dire(" + JSONObject.quote(e) + ")"); return; } un = true; notifications(); } Ecran.UN.ajouter(u); }
+    }
+    private void notifications() { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED && !getSharedPreferences("ecran", 0).getBoolean("avis", false)) { getSharedPreferences("ecran", 0).edit().putBoolean("avis", true).apply(); requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 5); } }
     private boolean nuit() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     private void barres(boolean n) { int f = n ? 0xFF12132B : 0xFFEFEFF6; getWindow().setStatusBarColor(f); getWindow().setNavigationBarColor(f); getWindow().getDecorView().setSystemUiVisibility(n ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR); }
     void js(final String s) { runOnUiThread(new Runnable() { public void run() { if (w != null) w.evaluateJavascript(s, null); } }); }
-    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; js("window.recharger&&recharger();window.majRecu&&majRecu()"); }
-    @Override protected void onPause() { super.onPause(); Moteur.signal = null; }
-    @Override protected void onDestroy() { if (w != null) { w.destroy(); w = null; } super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; Ecran.signal = ecrans; visible = true; if (w.getProgress() == 100) recevoir(); js("window.ecRecu&&ecRecu();window.recharger&&recharger();window.majRecu&&majRecu()"); }
+    @Override protected void onPause() { super.onPause(); visible = false; Moteur.signal = null; }
+    @Override protected void onDestroy() { if (Ecran.signal == ecrans) Ecran.signal = null; if (w != null) { w.destroy(); w = null; } super.onDestroy(); }
     @Override public void onBackPressed() { w.evaluateJavascript("retour()", new android.webkit.ValueCallback<String>() { public void onReceiveValue(String r) { if ("false".equals(r) || "null".equals(r)) finish(); } }); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); js("theme()"); }
     /** Les touches de volume du téléphone règlent le son de la télé quand sa télécommande est ouverte. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        int k = e.getKeyCode(); if (volume && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) { if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() % 3 == 0) js("volPhysique(" + (k == KeyEvent.KEYCODE_VOLUME_UP) + ")"); return true; }
+        int k = e.getKeyCode(); if (!volume && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) && Ecran.UN.volume2(k == KeyEvent.KEYCODE_VOLUME_UP, e.getAction() == KeyEvent.ACTION_DOWN)) return true;
+        if (volume && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) { if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() % 3 == 0) js("volPhysique(" + (k == KeyEvent.KEYCODE_VOLUME_UP) + ")"); return true; }
         return super.dispatchKeyEvent(e);
     }
     @Override protected void onActivityResult(int code, int r, Intent d) {
-        super.onActivityResult(code, r, d); if (r != RESULT_OK || d == null || d.getData() == null) return; final Uri u = d.getData();
+        super.onActivityResult(code, r, d); if (code == 3) { if (r != RESULT_OK || d == null) return; java.util.ArrayList<Uri> l = new java.util.ArrayList<>(); android.content.ClipData c = d.getClipData(); if (c != null) for (int i = 0; i < c.getItemCount(); i++) l.add(c.getItemAt(i).getUri()); else l.add(d.getData()); montrer(l); return; }
+        if (r != RESULT_OK || d == null || d.getData() == null) return; final Uri u = d.getData();
         try {
             if (code == 1) {
                 String nom = "Télécommande"; Cursor c = getContentResolver().query(u, null, null, null, null); if (c != null) { int i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME); if (c.moveToFirst() && i >= 0) nom = c.getString(i); c.close(); }
@@ -87,6 +103,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void majInstaller(final String paquet) { runOnUiThread(new Runnable() { public void run() { MisesAJour.installer(MainActivity.this, paquet); } }); }
         /** L'écran reste allumé pendant les installations : Android peut demander une confirmation. */
         @JavascriptInterface public void eveil(final boolean b) { runOnUiThread(new Runnable() { public void run() { int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (b) getWindow().addFlags(f); else getWindow().clearFlags(f); } }); }
+        /* Affichage sur grand écran */
+        @JavascriptInterface public String ecEtat() { return Ecran.UN.etat(); }
+        @JavascriptInterface public void ecAjouter() { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 3); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
+        @JavascriptInterface public void ecBlanc() { runOnUiThread(new Runnable() { public void run() { String e = Ecran.UN.demarrer(MainActivity.this); if (e.isEmpty()) { notifications(); Ecran.UN.blanc(); } else js("dire(" + JSONObject.quote(e) + ")"); } }); }
+        @JavascriptInterface public void ecArreter() { ORDRES.execute(new Runnable() { public void run() { Ecran.UN.arreter(); } }); }
+        @JavascriptInterface public void ecOrdre(final String q) { ORDRES.execute(new Runnable() { public void run() { try { Http.Requete r = new Http.Requete(); Http.lire(q, r.params); Ecran.UN.ordre(r, true); } catch (Exception e) { js("dire('Cette page est illisible')"); } } }); }
+        @JavascriptInterface public void ecApercu(final int l) { if (!apercuAttend.compareAndSet(false, true)) return; ORDRES.execute(new Runnable() { public void run() { apercuAttend.set(false); try { Object[] a = Ecran.UN.apercu(Math.max(200, Math.min(1080, l))); js("ecImage(" + (a == null ? "'',0" : "'" + android.util.Base64.encodeToString((byte[]) a[0], android.util.Base64.NO_WRAP) + "'," + a[1]) + ")"); } catch (Throwable e) { js("ecImage('',0)"); } } }); }
         @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
     }
 }

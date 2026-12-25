@@ -1,0 +1,55 @@
+name: Essai du grand écran
+
+# Branches de test seulement : téléphone virtuel, rien n'est publié.
+on:
+  push:
+    branches: [ 'test/ecran**' ]
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Compiler pour le téléphone virtuel
+        run: |
+          sed -i 's/abiFilters += listOf("arm64-v8a", "armeabi-v7a")/abiFilters += listOf("x86_64")/' app/build.gradle.kts
+          gradle :app:assembleRelease --no-daemon --stacktrace
+      - name: Navigateur du grand écran et fichiers d'essai
+        run: |
+          pip install -q playwright pillow && playwright install --with-deps chromium > /dev/null
+          sudo apt-get install -y -q ffmpeg > /dev/null
+          cd outils/test_ecran/docs
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=24:duration=12 -f lavfi -i sine=duration=12 -c:v libvpx -c:a libvorbis Film.webm
+          python3 -c "
+          from PIL import Image, ImageDraw; import zipfile
+          i=Image.new('RGB',(1600,900),'#D23F49'); ImageDraw.Draw(i).text((100,100),'HAUT',fill='white',font_size=200); e=i.getexif(); e[274]=6; i.save('Photo.jpg',exif=e)
+          z=zipfile.ZipFile('Planches.cbz','w')
+          for n in (10,2,1):
+              i=Image.new('RGB',(800,1200),'white'); ImageDraw.Draw(i).text((200,400),str(n),fill='black',font_size=400); i.save('p.png'); z.write('p.png','ch/%d.png'%n)
+          z.close()"; rm p.png
+      - name: Accélération
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 outils/test_ecran/telephone.py
+      - name: Déposer les captures
+        if: always()
+        run: |
+          mkdir -p /tmp/c && cp -r sortie/* /tmp/c/ || true
+          git checkout --orphan captures-tmp && git rm -rfq --cached . && mkdir -p sortie && cp -r /tmp/c/* sortie/ || true
+          git -c user.name="Thousand Labs" -c user.email="thousandlabs@users.noreply.github.com" add -f sortie
+          git -c user.name="Thousand Labs" -c user.email="thousandlabs@users.noreply.github.com" commit -qm "Captures de contrôle [skip ci]"
+          git push -f origin HEAD:refs/heads/captures-ecran

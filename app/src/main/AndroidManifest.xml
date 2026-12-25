@@ -7,6 +7,13 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <!-- Mises à jour des applis Thousand Labs, uniquement depuis GitHub -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Affichage sur grand écran, uniquement sur le réseau local -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <queries>
@@ -22,7 +29,10 @@
     <application android:label="Sunny Deck" android:icon="@mipmap/icone" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@style/Pont" android:hardwareAccelerated="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+            <intent-filter android:label="Afficher en grand"><action android:name="android.intent.action.SEND" /><action android:name="android.intent.action.SEND_MULTIPLE" /><category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" /><data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" /><data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.slideshow" /><data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" /><data android:mimeType="application/vnd.comicbook+zip" /><data android:mimeType="application/x-cbz" /><data android:mimeType="image/*" /><data android:mimeType="video/*" /><data android:mimeType="audio/*" /></intent-filter>
         </activity>
+        <service android:name=".EcranService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <receiver android:name=".MisesAJour$Recepteur" android:exported="false" />
         <receiver android:name=".Programmes" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /></intent-filter></receiver>
         <receiver android:name=".Raccourcis" android:exported="false" android:label="Raccourcis Sunny Deck"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/raccourcis" /></receiver>

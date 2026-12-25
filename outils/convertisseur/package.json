@@ -1,0 +1,13 @@
+{
+  "name": "convertisseur-sunny-deck",
+  "private": true,
+  "description": "Met en page les PowerPoint et les Word sur le téléphone, avant leur transformation en PDF.",
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@aiden0z/pptx-renderer": "1.4.0",
+    "docx-preview": "0.4.1",
+    "esbuild": "0.25.0",
+    "jszip": "3.10.2"
+  }
+}
