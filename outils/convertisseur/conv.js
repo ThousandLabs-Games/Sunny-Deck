@@ -34,7 +34,7 @@ async function pptx(donnees) {
   if (!v.slideCount || rates === v.slideCount) throw new Error('aucune diapo lisible');
   await images();
   await attendre(document.querySelector('.d canvas') ? 1600 : 250);
-  P.pret(L, H, 0, 0, 0, 0);
+  P.pret(L, H);
 }
 
 async function docx(donnees) {
@@ -45,10 +45,10 @@ async function docx(donnees) {
   const L = n(c.width) || 794, H = n(c.minHeight) || 1123, m = [c.paddingLeft, c.paddingTop, c.paddingRight, c.paddingBottom].map(n);
   // Les marges passent de la page dessinée à la page imprimée : elles sont ainsi respectées sur chaque page.
   const st = document.createElement('style');
-  st.textContent = `section.docx{padding:0!important;width:auto!important;min-height:0!important;margin:0!important;box-shadow:none!important}section.docx:not(:last-of-type){break-after:page}img,table{max-width:100%}`;
+  st.textContent = `@page{size:${L}px ${H}px;margin:${m[1]}px ${m[2]}px ${m[3]}px ${m[0]}px}section.docx{padding:0!important;width:auto!important;min-height:0!important;margin:0!important;box-shadow:none!important}section.docx:not(:last-of-type){break-after:page}img,table{max-width:100%}`;
   document.head.append(st);
   console.log('CONV images '+[...document.images].map(i=>i.complete+' '+i.src.slice(0,40)).join());await images();console.log('CONV chargées'); await attendre(200);console.log('CONV pret');
-  P.pret(L, H, m[0], m[1], m[2], m[3]);
+  P.pret(L, H);
 }
 
 (async () => {
