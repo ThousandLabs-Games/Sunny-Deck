@@ -26,7 +26,7 @@ dire(sh('install app/build/outputs/apk/release/app-release.apk').decode()); sh('
 v(toucher('Écran'), 'onglet Écran'); ph('01-vide')
 premier = True
 for f in ('Cours.pdf', 'Expose.pptx', 'Rapport.docx', 'Photo.jpg', 'Planches.cbz', 'Film.webm'):
-    toucher('Choisir des fichiers' if premier else 'Fichiers')
+    toucher('Choisir des fichiers' if premier else 'Ajouter')
     time.sleep(2)
     if premier: ph('02-choix')
     if not toucher(re.escape(f), 3):  # hors des récents : dossier Download
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     v(b.new_context().request.get('http://localhost:8080/vue').status == 403, 'autre visiteur refusé'); v(x.request.post('http://localhost:8080/ordre', data='a=suivant').status in (403, 404), 'ordre sans marque de la page ignoré')
     def bar(i): p.mouse.move(900, 500); p.mouse.move(905, 505); p.wait_for_timeout(300); p.click('#' + i); p.wait_for_timeout(1800)
     bar('suiv'); p.screenshot(path='sortie/e3-pdf-descendu.png'); bar('m2'); p.screenshot(path='sortie/e4-deux.png')
-    def ouvrir(n): p.mouse.move(900, 500); p.mouse.move(905, 505); p.wait_for_timeout(300); p.click('#liste'); p.wait_for_timeout(300); c = p.locator('#cote button', has_text=n); ok = c.count() == 1; v(ok, 'prêt : ' + n); ok and c.click(); p.wait_for_timeout(3000); return ok
+    def ouvrir(n): p.mouse.move(900, 500); p.mouse.move(905, 505); p.wait_for_timeout(300); p.click('#liste'); p.wait_for_timeout(300); c = p.locator('#cote button', has_text=n); ok = c.count() == 1; v(ok, 'prêt : ' + n); c.click() if ok else p.mouse.click(1500, 500); p.wait_for_timeout(3000); return ok
     if ouvrir('Expose'): v('/ 5' in p.inner_text('#cp'), '5 diapos : ' + p.inner_text('#cp')); p.screenshot(path='sortie/e5-pptx.png'); bar('suiv'); bar('suiv'); bar('suiv'); p.screenshot(path='sortie/e6-graphiques.png'); ph('07-pptx')
     if ouvrir('Rapport'): v('/ 2' in p.inner_text('#cp'), '2 pages : ' + p.inner_text('#cp')); p.screenshot(path='sortie/e7-docx.png')
     if ouvrir('Photo'): p.screenshot(path='sortie/e8-photo.png')

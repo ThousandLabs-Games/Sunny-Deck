@@ -81,7 +81,7 @@ function prog(){var p=$('pg');if(p)p.style.width=vid.currentTime/vid.duration*10
 var MODES=[['page','square'],['large','stretch-horizontal'],['deux','columns-2']],NOMS={page:'Page entière',large:'Pleine largeur',deux:'Deux pages'};
 function b(id,i,l,on){return '<button id="'+id+'" aria-label="'+l+'" title="'+l+'"'+(on?' class="on"':'')+'>'+svg(i)+'</button>'}
 function barre(){var d=doc(),h=b('liste','list','Fichiers')+b('prec','chevron-left','Précédent');
- if(d)h+=(E.t=='blanc'?'':'<span id="cp">'+E.page+' / '+E.pages+'</span>');else h+=b('jp',E.joue?'pause':'play',E.joue?'Pause':'Lecture')+'<div id="prog"><i id="pg"></i></div>';
+ if(d)h+=(E.t=='blanc'?'':'<span id="cp">'+(E.mode=='deux'&&E.page<E.pages?E.page+'-'+(E.page+1):E.page)+' / '+E.pages+'</span>');else h+=b('jp',E.joue?'pause':'play',E.joue?'Pause':'Lecture')+'<div id="prog"><i id="pg"></i></div>';
  h+=b('suiv','chevron-right','Suivant');
  if(d){if(E.t!='blanc')for(var i=0;i<3;i++)if(i<2||E.pages>1)h+=b('m'+i,MODES[i][1],NOMS[MODES[i][0]],E.mode==MODES[i][0]);
   h+=b('pl','pencil','Crayon',plume);if(plume){h+='<span id="coul">';var C=['#D23F49','#1F6FE0','#1B8A4B','#111111'];for(var j=0;j<4;j++)h+='<button data-c="'+C[j]+'" aria-label="Couleur"'+(C[j]==encre?' class="on"':'')+'><i style="background:'+C[j]+'"></i></button>';h+='</span>'+b('ann','eraser','Effacer le dernier trait')+b('eff','trash-2','Tout effacer')}}
