@@ -45,9 +45,9 @@ final class Convertir {
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface public void erreur(String m) { H.post(new Runnable() { public void run() { clore(fin, null, "Ce document est illisible ou protégé. Essayez sa version PDF."); } }); }
             @JavascriptInterface public void pret(final double l, final double h, final double g, final double t, final double d, final double b) { H.post(new Runnable() { public void run() {
-                if (clos) return;
+                android.util.Log.i("CONV","pret "+l+" "+h+" "+g+" "+t); if (clos) return;
                 PrintAttributes a = new PrintAttributes.Builder().setMediaSize(new PrintAttributes.MediaSize("PAGE", "Page", mil(l) + (g + t > 0 ? 0 : 1), mil(h) + (g + t > 0 ? 0 : 1))).setResolution(new PrintAttributes.Resolution("pdf", "pdf", 300, 300)).setMinMargins(new PrintAttributes.Margins(mil(g), mil(t), mil(d), mil(b))).build();
-                PdfDirect.ecrire(w.createPrintDocumentAdapter("Document"), a, sortie, new PdfDirect.Fin() { public void fini(boolean ok) { boolean bon = ok && sortie.length() > 0; clore(fin, bon ? sortie : null, bon ? null : "Ce document n’a pas pu être préparé. Essayez sa version PDF."); } });
+                PdfDirect.ecrire(w.createPrintDocumentAdapter("Document"), a, sortie, new PdfDirect.Fin() { public void fini(boolean ok) { android.util.Log.i("CONV","pdf "+ok+" "+sortie.length()); boolean bon = ok && sortie.length() > 0; clore(fin, bon ? sortie : null, bon ? null : "Ce document n’a pas pu être préparé. Essayez sa version PDF."); } });
             } }); }
         }, "Pont");
         w.loadUrl("https://sunnydeck.local/index.html?t=" + type);

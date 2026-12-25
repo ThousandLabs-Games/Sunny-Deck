@@ -25,7 +25,7 @@ for f in sorted(glob.glob('outils/test_ecran/docs/*')): sh(f'push {f} /sdcard/Do
 dire(sh('install app/build/outputs/apk/release/app-release.apk').decode()); sh('shell settings put global hide_error_dialogs 1'); time.sleep(20); dire(sh('shell ls -l /sdcard/Download').decode()); sh(f'shell pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c'); sh(f'shell am start -n {P}/com.thousandlabs.telecommande.MainActivity'); time.sleep(8); toucher('(wait|close app)', 1)
 v(toucher('Écran'), 'onglet Écran'); ph('01-vide')
 premier = True
-for f in ('Cours.pdf', 'Expose.pptx', 'Rapport.docx', 'Photo.jpg', 'Planches.cbz', 'Film.webm'):
+for f in ('Rapport.docx',):
     toucher('Choisir des fichiers' if premier else 'Ajouter')
     time.sleep(2)
     if premier: ph('02-choix')
@@ -36,7 +36,7 @@ for f in ('Cours.pdf', 'Expose.pptx', 'Rapport.docx', 'Photo.jpg', 'Planches.cbz
     if premier: ph('03-pdf')
     premier = False
     for _ in range(4): sh('shell input swipe 540 1900 540 500 200')
-time.sleep(12); ph('04-liste'); dire([t for t, _, _ in noeuds() if t])
+time.sleep(20); ph('04-liste'); dire('\n'.join(x[:300] for x in sh('logcat -d').decode(errors='ignore').splitlines() if 'CONV' in x or 'chromium' in x)); sys.exit(); dire([t for t, _, _ in noeuds() if t])
 dire('notification', re.findall(r'android.title=\S+ \((.*?)\)', sh(f'shell dumpsys notification --noredact').decode(errors='ignore'))[:6]); dire(sh('shell dumpsys activity services ' + P).decode()[:900])
 sh('forward tcp:8080 tcp:8080')
 with sync_playwright() as pw:

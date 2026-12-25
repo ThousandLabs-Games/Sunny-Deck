@@ -13,7 +13,7 @@ public final class PdfDirect {
             a.onStart();
             a.onLayout(null, at, null, new PrintDocumentAdapter.LayoutResultCallback() {
                 @Override public void onLayoutFinished(PrintDocumentInfo i, boolean c) {
-                    try {
+                    android.util.Log.i("CONV","mise en page faite"); try {
                         final ParcelFileDescriptor p = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_WRITE | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE);
                         a.onWrite(new PageRange[]{PageRange.ALL_PAGES}, p, new CancellationSignal(), new PrintDocumentAdapter.WriteResultCallback() {
                             private void clore(boolean ok) { try { p.close(); } catch (Exception e) { /* déjà fermé */ } a.onFinish(); fin.fini(ok); }
