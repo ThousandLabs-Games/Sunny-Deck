@@ -108,6 +108,6 @@ public class Cible extends AccessibilityService implements Lien.Secrets {
         }
     }
     private static void media(AudioManager s, int k) { s.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, k)); s.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, k)); }
-    private AccessibilityNodeInfo champ() { AccessibilityNodeInfo r = getRootInActiveWindow(), n = r == null ? null : r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT); return n != null && n.isEditable() ? n : null; }
+    private AccessibilityNodeInfo champ() { AccessibilityNodeInfo n = findFocus(AccessibilityNodeInfo.FOCUS_INPUT), r = n == null ? getRootInActiveWindow() : null; if (r != null) n = r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT); if (n != null) n.refresh(); return n != null && n.isEditable() ? n : null; }
     private void ecrire(String t, boolean efface) { AccessibilityNodeInfo n = champ(); if (n == null) return; String v = n.getText() == null || n.isShowingHintText() ? "" : n.getText().toString(); if (efface) v = v.isEmpty() ? "" : v.substring(0, v.offsetByCodePoints(v.length(), -1)); Bundle b = new Bundle(); b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, v + t); n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b); }
 }

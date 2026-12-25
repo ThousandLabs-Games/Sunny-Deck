@@ -46,6 +46,7 @@ Guide (`G`, dont « Nouveautés »), README, texte de version dans `.github/work
 - Grand écran : ne jamais prendre le verrou `rendu` en tenant celui d'`Ecran` (blocage). L'ordre est `rendu`, puis `Ecran`.
 - PDF écrit par la page cachée : marges dans la règle CSS `@page`, jamais dans `PrintAttributes` (Android ne finit alors pas l'écriture).
 - Rien n'est servi à un écran sans accord sur le téléphone ; la télé DLNA n'accède qu'avec le jeton et depuis son adresse.
+- Réception : sans types d'événements dans res/xml/cible.xml, Android ne dit pas quel champ est actif et le texte ne s'écrit pas. `uiautomator` coupe le service pendant un essai.
 - `applicationId` reste `com.thousandlabs.sunnydeck` et la clé de signature ne change jamais.
 
 ## Publication
