@@ -111,3 +111,5 @@ input[type=range]{width:100%;accent-color:var(--b);height:36px}.ecl2>div{display
 .cto{margin:0 4px 12px;line-height:1.5}.pave.petit{height:26vh}.t2.gd .k{min-height:120px}.t2.gd .k svg{width:44px;height:44px}.bt[disabled]{opacity:.5}
 @media(min-width:700px){main{padding-left:calc(50vw - 330px);padding-right:calc(50vw - 330px)}header{padding-left:calc(50vw - 330px);padding-right:calc(50vw - 330px)}#feuille{left:calc(50vw - 340px);right:calc(50vw - 340px)}nav button{max-width:160px}nav{justify-content:center}.pave{height:50vh}}
 .ecm+.t2,.ecm+.t3{margin-top:12px}
+
+.eca.vd{position:relative;aspect-ratio:16/9;touch-action:auto}.eca.vd video{width:100%;height:100%;object-fit:contain;display:block}.vda{position:absolute;left:10px;bottom:10px;background:rgba(18,19,43,.85);color:#fff;font-size:13px;border-radius:10px;padding:6px 10px}.vda[hidden]{display:none}.eca.me small{font-size:13px;opacity:.8}

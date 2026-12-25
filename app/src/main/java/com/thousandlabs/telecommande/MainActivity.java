@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); if (b == null) intention = getIntent(); w = new WebView(this); boolean n = nuit(); w.setBackgroundColor(n ? 0xFF12132B : 0xFFEFEFF6); setContentView(w); barres(n);
-        WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(true); s.setAllowContentAccess(false); s.setTextZoom(100); s.setBlockNetworkLoads(true);
+        WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(true); s.setAllowContentAccess(true); s.setMediaPlaybackRequiresUserGesture(false); /* aperçu des vidéos choisies */ s.setTextZoom(100); s.setBlockNetworkLoads(true);
         w.setOverScrollMode(View.OVER_SCROLL_NEVER); w.setVerticalScrollBarEnabled(false); w.addJavascriptInterface(new Pont(), "A");
         w.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { return true; } });
         w.setWebViewClient(new WebViewClient() { @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; } @Override public void onPageFinished(WebView v, String u) { recevoir(); } });
@@ -134,6 +134,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void wifiSouris(String id, final int x, final int y, final boolean clic) { wifi(id, "", new TeleWifi.Ordre() { public void faire(Samsung s) throws java.io.IOException { if (clic) s.clic(); else s.souris(x, y); } }); }
         /** Ouvre la page du grand écran dans le navigateur de la télé : aucune adresse à taper. */
         @JavascriptInterface public void wifiOuvrir(String id) { final String a = Ecran.UN.adresse(); if (a.isEmpty()) { js("dire('Choisissez d’abord un fichier')"); return; } wifi(id, "Page demandée. Répondez Oui quand le numéro s’affiche.", new TeleWifi.Ordre() { public void faire(Samsung s) throws java.io.IOException { s.ouvrir(a); } }); }
+        @JavascriptInterface public String ecSource(int id) { return Ecran.UN.source(id); }
         @JavascriptInterface public void ecArreter() { ORDRES.execute(new Runnable() { public void run() { Ecran.UN.arreter(); } }); }
         @JavascriptInterface public void ecOrdre(final String q) { ORDRES.execute(new Runnable() { public void run() { try { Http.Requete r = new Http.Requete(); Http.lire(q, r.params); Ecran.UN.ordre(r, true); } catch (Exception e) { js("dire('Cette page est illisible')"); } } }); }
         @JavascriptInterface public void ecApercu(final int l) { if (!apercuAttend.compareAndSet(false, true)) return; ORDRES.execute(new Runnable() { public void run() { apercuAttend.set(false); try { Object[] a = Ecran.UN.apercu(Math.max(200, Math.min(1080, l))); js("ecImage(" + (a == null ? "'',0" : "'" + android.util.Base64.encodeToString((byte[]) a[0], android.util.Base64.NO_WRAP) + "'," + a[1]) + ")"); } catch (Throwable e) { js("ecImage('',0)"); } } }); }

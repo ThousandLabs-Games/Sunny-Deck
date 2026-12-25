@@ -25,7 +25,7 @@ jobs:
           pip install -q playwright pillow && playwright install --with-deps chromium > /dev/null
           sudo apt-get install -y -q ffmpeg poppler-utils > /dev/null
           cd outils/test_ecran/docs
-          ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=24:duration=12 -f lavfi -i sine=duration=12 -c:v libvpx -c:a libvorbis Film.webm
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=24:duration=60 -f lavfi -i sine=duration=60 -c:v libvpx -c:a libvorbis Film.webm
           python3 -c "
           from PIL import Image, ImageDraw; import zipfile
           i=Image.new('RGB',(1600,900),'#D23F49'); ImageDraw.Draw(i).text((100,100),'HAUT',fill='white',font_size=200); e=i.getexif(); e[274]=6; i.save('Photo.jpg',exif=e)

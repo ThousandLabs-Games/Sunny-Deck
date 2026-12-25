@@ -49,11 +49,12 @@ final class Ecran {
     static final class Fichier { int id; String type, nom, mime = "", etat = "prepa", err = ""; Uri uri; File copie; Pages pages; Lecture lecture; int n = 1, avance = -1; Pages source(Vue v) { return v.mode.equals("lecture") && lecture != null ? lecture : pages; } boolean media() { return type.equals("video") || type.equals("audio"); } boolean doc() { return pages != null; } }
     static final class Vue { int page; String mode = "page"; float z = 1, x = .5f, y; Vue copie() { Vue v = new Vue(); v.page = page; v.mode = mode; v.z = z; v.x = x; v.y = y; return v; } }
     static volatile Message message; interface Message { void dire(String m); }
-    static final class Client { String cle, ip, nom; int num, etat; long vu; float aspect = 16 / 9f; }
+    static final class Client { final String lecteur = hasard(); String cle, ip, nom; int num, etat; long vu; float aspect = 16 / 9f; }
 
     private Context c; private Http http; private int port; private String jeton = ""; private volatile boolean actif;
     private final List<Fichier> fichiers = new ArrayList<>(); private final List<Client> clients = new ArrayList<>(); private final Set<String> refuses = new HashSet<>();
     private int suite = 1, v = 1, vv = 1, saut, volume = -1; private Fichier courant; private Vue vue = new Vue(); private boolean joue; private double pos, dur; private float[] pointeur; private float aspect = 16 / 9f; private long activite;
+    private boolean masque, reprise; private long posA; private String mediaErr = "", directIp;
     private Upnp.Tele tele; private String teleErr = "", teleEtat = ""; private List<Upnp.Tele> trouves = new ArrayList<>(); private boolean cherche; private Network lie;
     private final List<JSONObject> gestes = new ArrayList<>(); private int geste; private float[] curseur;
     private final Object rendu = new Object(); private final Map<String, byte[]> cache = new LinkedHashMap<String, byte[]>(16, .75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 10; } };
@@ -75,7 +76,7 @@ final class Ecran {
         final Upnp.Tele t; final Context x; ExecutorService ft;
         synchronized (this) {
             if (!actif) return; actif = false; x = c; t = tele; tele = null; teleErr = teleEtat = ""; http.arreter(); prepa.shutdownNow(); avance.shutdownNow(); ronde.shutdownNow(); ft = filTele;
-            final List<Fichier> l = new ArrayList<>(fichiers); fichiers.clear(); clients.clear(); refuses.clear(); trouves = new ArrayList<>(); courant = null; vue = new Vue(); joue = false; pos = dur = 0; pointeur = curseur = null; gestes.clear(); cache.clear(); aspect = 16 / 9f; volume = -1; v++; vv++; notifyAll(); delier();
+            final List<Fichier> l = new ArrayList<>(fichiers); fichiers.clear(); clients.clear(); refuses.clear(); trouves = new ArrayList<>(); courant = null; vue = new Vue(); joue = false; pos = dur = 0; masque = reprise = false; mediaErr = ""; directIp = null; pointeur = curseur = null; gestes.clear(); cache.clear(); aspect = 16 / 9f; volume = -1; v++; vv++; notifyAll(); delier();
             new Thread(new Runnable() { public void run() { synchronized (rendu) { for (Fichier f : l) fermer(f); if (!actif) vider(new File(x.getCacheDir(), "ecran")); } } }).start();
         }
         if (t != null) ft.execute(new Runnable() { public void run() { try { t.arreter(); } catch (IOException e) { /* télé déjà éteinte */ } } }); ft.shutdown();
@@ -152,7 +153,10 @@ final class Ecran {
     private void pret(Fichier f, Pages p, String mode) {
         synchronized (this) { if (!fichiers.contains(f)) { if (p != null) p.fermer(); if (f.copie != null) f.copie.delete(); return; } f.pages = p; f.n = p == null ? 1 : p.n; f.etat = "ok"; modes.put(f.id, mode == null ? "page" : mode); if (courant == null) { montrer(f); return; } } change(false);
     }
-    private synchronized void montrer(Fichier f) { courant = f; vue = new Vue(); String m = modes.get(f.id); if (m != null) vue.mode = m.equals("lecture") && f.lecture == null && !f.media() ? "large" : m; pos = dur = 0; joue = f.media(); saut++; pointeur = null; change(true); }
+    private synchronized void montrer(Fichier f) { courant = f; vue = new Vue(); String m = modes.get(f.id); if (m != null) vue.mode = m.equals("lecture") && f.lecture == null && !f.media() ? "large" : m; pos = dur = 0; joue = f.media() && !masque; reprise = f.media(); mediaErr = ""; saut++; pointeur = null; change(true); }
+    /** Position estimée maintenant : la télé ne la donne que toutes les deux secondes. */
+    private double posIci() { return joue && dur > 0 ? Math.min(dur, pos + (System.currentTimeMillis() - posA) / 1000.0) : pos; }
+    private void prendre(Upnp.Tele t) { tele = t; teleErr = mediaErr = ""; teleEtat = "Connexion…"; volume = -1; lireVolume(t); change(false); versTele(); }
     synchronized void blanc() { if (!actif) return; Fichier f = new Fichier(); f.id = suite++; f.type = "blanc"; int n = 1; for (Fichier x : fichiers) if (x.type.equals("blanc")) n++; f.nom = "Tableau blanc" + (n > 1 ? " " + n : ""); f.etat = "ok"; fichiers.add(f); montrer(f); }
     private Fichier trouver(int id) { for (Fichier f : fichiers) if (f.id == id) return f; return null; }
     private Fichier voisin(int sens) { for (int i = fichiers.indexOf(courant) + sens; i >= 0 && i < fichiers.size(); i += sens) if (fichiers.get(i).etat.equals("ok")) return fichiers.get(i); return null; }
@@ -189,7 +193,9 @@ final class Ecran {
             if (telephone && a.equals("monter")) { Fichier x = trouver((int) q.nombre("id", -1)); int i = fichiers.indexOf(x); if (i > 0) { Collections.swap(fichiers, i, i - 1); change(false); } return; }
             if (telephone && (a.equals("accepter") || a.equals("refuser") || a.equals("retirer"))) { for (Client k : new ArrayList<>(clients)) if (k.num == (int) q.nombre("id", -1)) { if (a.equals("accepter")) k.etat = 1; else { k.etat = 2; clients.remove(k); if (a.equals("refuser")) refuses.add(k.ip); } } change(false); return; }
             if (telephone && a.equals("pointeur")) { pointeur = q.p("x").isEmpty() ? null : new float[]{borne(q.nombre("x", 0), 0, 1), borne(q.nombre("y", 0), 0, 1)}; v++; notifyAll(); return; }
-            if (telephone && a.equals("tele")) { for (Upnp.Tele t : trouves) if (t.id.equals(q.p("id"))) { tele = t; teleErr = ""; teleEtat = "Connexion…"; volume = -1; lireVolume(t); change(false); versTele(); return; } return; }
+            if (telephone && a.equals("tele")) { for (Upnp.Tele t : trouves) if (t.id.equals(q.p("id"))) { prendre(t); return; } return; }
+            if (telephone && a.equals("direct")) { for (Client k : clients) if (k.etat == 1 && System.currentTimeMillis() - k.vu < 50000) directIp = k.ip; for (Upnp.Tele t : trouves) if (t.hote.equals(directIp)) { directIp = null; prendre(t); return; } chercher(); return; }
+            if (telephone && a.equals("masquer")) { boolean m = q.p("m").equals("1"); if (m == masque) return; if (m) { reprise = joue; pos = posIci(); joue = false; } else joue = reprise && f != null && f.media(); posA = System.currentTimeMillis(); masque = m; saut++; change(true); return; }
             if (telephone && a.equals("quitterTele")) { final Upnp.Tele t = tele; tele = null; teleErr = teleEtat = ""; if (t != null) filTele.execute(new Runnable() { public void run() { try { t.arreter(); } catch (IOException e) { /* éteinte */ } } }); change(false); return; }
             if (telephone && a.equals("reessayer")) { teleErr = ""; change(false); versTele(); return; }
             if (telephone && a.equals("chercher")) { chercher(); return; }
@@ -205,8 +211,8 @@ final class Ecran {
             }
             if (f.media()) {
                 final Upnp.Tele t = tele;
-                if (a.equals("lire") || a.equals("pause")) { joue = a.equals("lire"); if (joue && dur > 0 && pos >= dur - 1) { pos = 0; saut++; } final boolean j = joue; surTele(new Ordre() { public void faire(Upnp.Tele z) throws IOException { if (j) z.lire(); else z.pause(); } }); change(false); }
-                else if (a.equals("aller")) { pos = borne(q.nombre("t", pos), 0, (float) Math.max(dur, 0)); saut++; final double p = pos; surTele(new Ordre() { public void faire(Upnp.Tele z) throws IOException { z.aller(p); } }); change(false); }
+                if (a.equals("lire") || a.equals("pause")) { if (masque) { reprise = a.equals("lire"); change(false); return; } pos = posIci(); posA = System.currentTimeMillis(); joue = a.equals("lire"); if (joue && dur > 0 && pos >= dur - 1) { pos = 0; saut++; } final boolean j = joue; surTele(new Ordre() { public void faire(Upnp.Tele z) throws IOException { if (j) z.lire(); else z.pause(); } }); change(false); }
+                else if (a.equals("aller")) { pos = borne(q.nombre("t", pos), 0, dur > 0 ? (float) dur : 1e6f); posA = System.currentTimeMillis(); saut++; final double p = pos; if (!masque) surTele(new Ordre() { public void faire(Upnp.Tele z) throws IOException { z.aller(p); } }); change(false); }
                 else if (a.equals("fin") && t == null && (int) q.nombre("id", -1) == f.id && (int) q.nombre("s", -1) == saut) fini();
             }
             if (a.equals("volume")) { volume = (int) borne(q.nombre("n", 50), 0, 100); final int n = volume; surTele(new Ordre() { public void faire(Upnp.Tele z) throws IOException { z.volume(n); } }); change(false); }
@@ -233,10 +239,12 @@ final class Ecran {
     private void versTele() {
         if (tele == null || !teleAttend.compareAndSet(false, true)) return;
         try { filTele.execute(new Runnable() { public void run() {
-            teleAttend.set(false); Upnp.Tele t; Fichier f; int n; synchronized (Ecran.this) { t = tele; f = courant; n = vv; } if (t == null || f == null) return;
+            teleAttend.set(false); Upnp.Tele t; Fichier f; int n; boolean noir; double reprendre; synchronized (Ecran.this) { t = tele; f = courant; n = vv; noir = masque; reprendre = pos; } if (t == null || f == null) return;
             try {
+                if (noir) { t.afficher("http://" + vers(t.hote) + ":" + port + "/d/" + jeton + "/0/" + n + ".jpg", "image/jpeg", "Sunny Deck"); synchronized (Ecran.this) { if (tele == t) { teleErr = ""; teleEtat = "Masqué"; } } change(false); return; }
                 String mime = f.media() ? f.mime : "image/jpeg", ext = f.media() ? f.nom.contains(".") ? f.nom.substring(f.nom.lastIndexOf('.') + 1).replaceAll("\\W", "") : "mp4" : "jpg";
                 t.afficher("http://" + vers(t.hote) + ":" + port + "/d/" + jeton + "/" + f.id + "/" + n + "." + ext, mime, f.nom); synchronized (Ecran.this) { if (tele == t) { teleErr = ""; teleEtat = "Affiché"; } } change(false);
+                if (f.media() && reprendre > 1) { for (int i = 0; i < 16 && !t.etat().equals("PLAYING"); i++) Moteur.dormir(500); t.aller(reprendre); boolean j; synchronized (Ecran.this) { j = joue; pos = reprendre; posA = System.currentTimeMillis(); } if (!j) t.pause(); } // retour après un écran masqué
             } catch (IOException e) { erreurTele(t, e); }
         } }); } catch (RuntimeException e) { teleAttend.set(false); }
     }
@@ -245,7 +253,7 @@ final class Ecran {
     private void chercher() {
         if (cherche) return; cherche = true; final Context x = c; change(false); Thread t = new Thread(new Runnable() { public void run() {
             WifiManager.MulticastLock m = null; List<Upnp.Tele> l = new ArrayList<>(); try { m = ((WifiManager) x.getSystemService(Context.WIFI_SERVICE)).createMulticastLock("sunnydeck"); m.acquire(); l = Upnp.chercher(adresses(), 4000, 1900); } catch (RuntimeException e) { /* pas de Wi-Fi */ } finally { if (m != null && m.isHeld()) m.release(); }
-            synchronized (Ecran.this) { cherche = false; if (!actif) return; trouves = l; } change(false);
+            synchronized (Ecran.this) { cherche = false; if (!actif) return; trouves = l; if (directIp != null) { Upnp.Tele d = null; for (Upnp.Tele t : l) if (t.hote.equals(directIp)) d = t; directIp = null; if (d != null) prendre(d); else dire("Cet écran n’accepte pas l’envoi direct."); } } change(false);
         } }, "ecran-cherche"); t.setDaemon(true); t.start();
     }
     private int tour, arrets;
@@ -256,7 +264,7 @@ final class Ecran {
         if (parti) change(false); if (m - activite > 3600000) { arreter(); return; }
         if (t != null && f != null && f.media() && j && teleErr.isEmpty()) surTele(new Ordre() { public void faire(Upnp.Tele z) throws IOException {
             Fichier g; synchronized (Ecran.this) { g = courant; } double[] p = z.position(); String e = z.etat(); boolean stop = e.equals("STOPPED") || e.equals("NO_MEDIA_PRESENT");
-            synchronized (Ecran.this) { if (tele != z || courant != g || !joue) return; if (p[1] > 0) dur = p[1]; if (!stop) { pos = p[0]; arrets = 0; } else if (pos > 0 && ++arrets >= 2) { arrets = 0; if (dur > 0 && pos > dur - 6) { fini(); return; } joue = false; } } prevenir();
+            synchronized (Ecran.this) { if (tele != z || courant != g || !joue) return; if (p[1] > 0) dur = p[1]; if (!stop) { pos = p[0]; posA = System.currentTimeMillis(); arrets = 0; } else if (pos > 0 && ++arrets >= 2) { arrets = 0; if (dur > 0 && pos > dur - 6) { fini(); return; } joue = false; } } prevenir();
         } });
     }
 
@@ -265,6 +273,8 @@ final class Ecran {
     private void servir(Http.Requete q, Http.Reponse r) throws IOException {
         if (!actif || !permise(q) || !q.h("host").matches("[0-9.]+(:\\d+)?|localhost(:\\d+)?")) { r.fermer = true; r.texte(403, "text/plain", "Accès refusé"); return; }
         String u = q.chemin; if (u.startsWith("/d/")) { pourTele(q, r); return; }
+        // Le lecteur vidéo des télés demande le fichier lui-même, souvent sans le cookie de la page : il présente un jeton propre à l'écran accepté.
+        if (u.startsWith("/m/") && !q.p("j").isEmpty()) { Fichier f = null; synchronized (this) { for (Client x : clients) if (x.etat == 1 && x.lecteur.equals(q.p("j")) && x.ip.equals(q.ip.getHostAddress())) f = trouver(entier(u.substring(3))); } r.fermer = true; if (f != null && f.media() && f.etat.equals("ok")) media(f, q, r); else r.texte(403, "text/plain", "Accès refusé"); return; }
         Client k = null; String cle = q.cookie("ecran"); synchronized (this) { for (Client x : clients) if (!cle.isEmpty() && x.cle.equals(cle) && x.ip.equals(q.ip.getHostAddress())) k = x; if (k != null) k.vu = System.currentTimeMillis(); }
         if (u.equals("/") && q.methode.equals("GET")) {
             if (k == null) {
@@ -284,11 +294,12 @@ final class Ecran {
         if (u.equals("/vue")) { Fichier f; Vue a; synchronized (this) { f = courant; a = vue; } if (f == null || f.media()) return; int l = (int) borne(q.nombre("l", 1920), 320, 2560), h = (int) borne(q.nombre("h", 1080), 240, 2560); if ((long) l * h > 4100000) { double e = Math.sqrt(4100000.0 / l / h); l *= e; h *= e; } byte[] b = image(f, a, l, h); r.entete("Cache-Control", "no-store"); r.envoyer(200, "image/jpeg", b); preparerSuite(l, h); return; }
         if (u.startsWith("/m/")) { Fichier f; synchronized (this) { f = trouver(entier(u.substring(3))); } if (f != null && f.media() && f.etat.equals("ok")) media(f, q, r); return; }
         if (u.equals("/ordre") && q.methode.equals("POST") && q.h("x-sunny").equals("1")) { ordre(q, false); r.texte(200, "text/plain", ""); return; }
-        if (u.equals("/rapport") && q.methode.equals("POST") && q.h("x-sunny").equals("1")) { synchronized (this) { if (tele == null && courant != null && courant.media() && courant.id == (int) q.nombre("id", -1) && (int) q.nombre("s", -1) == saut) { pos = q.nombre("t", pos); dur = q.nombre("d", dur); } } prevenir(); r.texte(200, "text/plain", ""); return; }
+        if (u.equals("/rapport") && q.methode.equals("POST") && q.h("x-sunny").equals("1")) { synchronized (this) { if (tele == null && courant != null && courant.media() && courant.id == (int) q.nombre("id", -1) && (int) q.nombre("s", -1) == saut) { String z = q.p("err"); if (z.matches("format|lent|reseau")) mediaErr = z; else { mediaErr = ""; pos = q.nombre("t", pos); posA = System.currentTimeMillis(); dur = q.nombre("d", dur); } } } prevenir(); r.texte(200, "text/plain", ""); return; }
     }
     private static int entier(String s) { try { return Integer.parseInt(s.replaceAll("\\D.*", "")); } catch (NumberFormatException e) { return -1; } }
     private void pourTele(Http.Requete q, Http.Reponse r) throws IOException {
         String[] m = q.chemin.split("/"); Upnp.Tele t; Fichier f; Vue a; synchronized (this) { t = tele; f = m.length == 5 ? trouver(entier(m[3])) : null; a = vue; }
+        if (t != null && m.length == 5 && m[3].equals("0") && m[2].equals(jeton) && q.ip.getHostAddress().equals(t.hote)) { r.entete("contentFeatures.dlna.org", Upnp.profil("image/jpeg")); r.entete("transferMode.dlna.org", "Interactive"); r.fermer = true; Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.RGB_565); b.eraseColor(0xFF000000); ByteArrayOutputStream o = new ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 80, o); b.recycle(); r.envoyer(200, "image/jpeg", o.toByteArray()); return; }
         if (t == null || f == null || !m[2].equals(jeton) || !q.ip.getHostAddress().equals(t.hote)) { r.texte(403, "text/plain", "Accès refusé"); return; }
         r.entete("contentFeatures.dlna.org", Upnp.profil(f.media() ? f.mime : "image/jpeg")); r.entete("transferMode.dlna.org", f.media() ? "Streaming" : "Interactive"); r.fermer = true;
         if (f.media()) media(f, q, r); else { synchronized (this) { if (f != courant) a = new Vue(); } r.envoyer(200, "image/jpeg", image(f, a, 1920, 1080)); preparerSuite(1920, 1080); }
@@ -305,19 +316,22 @@ final class Ecran {
     private static String nomme(String u) { u = u.toLowerCase(Locale.ROOT); return u.contains("tizen") || u.contains("smart-tv") ? "Écran Samsung" : u.contains("web0s") ? "Télé LG" : u.contains("android") ? "Écran ou appareil Android" : u.contains("windows") ? "Ordinateur Windows" : u.contains("iphone") || u.contains("ipad") ? "iPhone ou iPad" : u.contains("mac os") ? "Mac" : u.contains("linux") || u.contains("cros") ? "Écran ou ordinateur" : "Navigateur"; }
     private JSONArray liste() throws JSONException { JSONArray l = new JSONArray(); for (Fichier f : fichiers) l.put(new JSONObject().put("id", f.id).put("n", f.nom).put("t", f.type).put("e", f.etat).put("m", f.err).put("p", f.n).put("av", f.avance)); return l; }
     private JSONObject commun() throws JSONException {
-        JSONObject o = new JSONObject().put("v", v).put("vv", vv).put("liste", liste()); if (courant == null) return o;
+        JSONObject o = new JSONObject().put("v", v).put("vv", vv).put("noir", masque).put("liste", liste()); if (courant == null) return o;
         return o.put("item", courant.id).put("t", courant.type).put("n", courant.nom).put("page", vue.page + 1).put("pages", courant.doc() ? courant.source(vue).n : 1).put("pr", origine(courant, vue) + 1).put("np", courant.n).put("mode", vue.mode).put("z", vue.z).put("x", vue.x).put("y", vue.y).put("joue", joue).put("pos", pos).put("dur", dur).put("saut", saut).put("vol", volume);
     }
-    private String pourEcran(Client k, int vu) { try { JSONObject o = commun().put("g", geste); Client chef = null; long m = System.currentTimeMillis(); for (Client z : clients) if (z.etat == 1 && m - z.vu < 50000 && chef == null) chef = z; o.put("chef", chef == k); if (curseur != null) o.put("cu", new JSONArray().put(curseur[0]).put(curseur[1])); if (vu >= 0 && vu < geste) { JSONArray l = new JSONArray(); for (JSONObject z : gestes) if (z.optInt("n") > vu) l.put(z); o.put("ge", l); } if (pointeur != null) o.put("pt", new JSONArray().put(pointeur[0]).put(pointeur[1])); return o.toString(); } catch (JSONException e) { return "{\"v\":" + v + "}"; } }
+    private String pourEcran(Client k, int vu) { try { if (tele != null && k.ip.equals(tele.hote)) return new JSONObject().put("v", v).put("g", geste).put("direct", true).put("liste", new JSONArray()).toString(); // la même télé reçoit déjà le fichier sans passer par sa page
+        JSONObject o = commun().put("g", geste).put("jm", k.lecteur); Client chef = null; long m = System.currentTimeMillis(); for (Client z : clients) if (z.etat == 1 && m - z.vu < 50000 && chef == null) chef = z; o.put("chef", chef == k); if (curseur != null) o.put("cu", new JSONArray().put(curseur[0]).put(curseur[1])); if (vu >= 0 && vu < geste) { JSONArray l = new JSONArray(); for (JSONObject z : gestes) if (z.optInt("n") > vu) l.put(z); o.put("ge", l); } if (pointeur != null) o.put("pt", new JSONArray().put(pointeur[0]).put(pointeur[1])); return o.toString(); } catch (JSONException e) { return "{\"v\":" + v + "}"; } }
     synchronized String etat() {
         try {
             JSONObject o = commun().put("on", actif); if (!actif) return o.toString(); JSONArray ad = new JSONArray(), at = new JSONArray(), ok = new JSONArray(), tr = new JSONArray(); for (InetAddress a : adresses()) ad.put(a.getHostAddress() + ":" + port); long m = System.currentTimeMillis();
             for (Client k : clients) (k.etat == 1 ? ok : at).put(new JSONObject().put("id", k.num).put("n", k.nom).put("la", m - k.vu < 50000)); for (Upnp.Tele t : trouves) tr.put(new JSONObject().put("id", t.id).put("n", t.nom));
-            o.put("ad", ad).put("vpn", vpn()).put("attente", at).put("ecrans", ok).put("trouves", tr).put("cherche", cherche).put("r", aspect); if (tele != null) o.put("tele", new JSONObject().put("n", tele.nom).put("e", teleEtat).put("err", teleErr)); return o.toString();
+            o.put("age", joue && dur > 0 ? m - posA : 0).put("rep", reprise).put("merr", mediaErr).put("ad", ad).put("vpn", vpn()).put("attente", at).put("ecrans", ok).put("trouves", tr).put("cherche", cherche).put("r", aspect); if (tele != null) o.put("tele", new JSONObject().put("n", tele.nom).put("e", teleEtat).put("err", teleErr)); return o.toString();
         } catch (JSONException e) { return "{}"; }
     }
     /** Rend vrai si l'appui a servi, y compris le relâchement de la touche. */
     boolean volume2(boolean plus, boolean appui) { synchronized (this) { if (!actif || courant == null || !courant.media() || tele == null && clients.isEmpty()) return false; } return !appui || volume(plus); }
+    /** Adresse interne d'une vidéo, pour la voir aussi sur le téléphone. */
+    synchronized String source(int id) { Fichier f = trouver(id); return f == null || !f.media() || !f.etat.equals("ok") ? "" : f.copie != null ? Uri.fromFile(f.copie).toString() : String.valueOf(f.uri); }
     /** Adresse à ouvrir dans un navigateur, vide si rien n'est en marche. */
     synchronized String adresse() { List<InetAddress> l = adresses(); return !actif || l.isEmpty() ? "" : "http://" + l.get(0).getHostAddress() + ":" + port + "/"; }
     boolean actif() { return actif; }
