@@ -48,6 +48,6 @@ jobs:
         with:
           tag_name: v3.1.${{ github.run_number }}
           name: Sunny Deck 3.1.${{ github.run_number }}
-          body: Sunny Deck, version 3.1.${{ github.run_number }}, est une télécommande infrarouge universelle. Nouveau : vos PDF, PowerPoint, Word, photos et vidéos en grand sur une télé, un tableau interactif ou un ordinateur, sans rien y installer. Elle met aussi à jour toutes les applis Android Thousand Labs en un geste. Climatiseurs complets, séquences, programmes horaires, widget de raccourcis, import de fichiers .ir. Téléchargez SunnyDeck.apk ci-dessous.
+          body: "Sunny Deck, version 3.1.${{ github.run_number }}, est une télécommande infrarouge universelle. Nouveau : vos PDF, PowerPoint, Word, photos et vidéos en grand sur une télé, un tableau interactif ou un ordinateur, sans rien y installer. Elle met aussi à jour toutes les applis Android Thousand Labs en un geste. Climatiseurs complets, séquences, programmes horaires, widget de raccourcis, import de fichiers .ir. Téléchargez SunnyDeck.apk ci-dessous."
           files: SunnyDeck.apk
           make_latest: true

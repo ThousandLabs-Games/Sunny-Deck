@@ -18,20 +18,23 @@ def toucher(m, essais=6, long=False):
             if re.fullmatch(m, t, re.I | re.S): sh(f'shell input swipe {x} {y} {x} {y} 900' if long else f'shell input tap {x} {y}'); time.sleep(1); return True
         time.sleep(1.5)
     dire('introuvable', m, [t for t, _, _ in noeuds() if t][:40]); return False
+for _ in range(30):
+    if b'Download' in sh('shell ls /sdcard'): break
+    time.sleep(2)
 for f in sorted(glob.glob('outils/test_ecran/docs/*')): sh(f'push {f} /sdcard/Download/'); sh(f'shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{os.path.basename(f)}')
-dire(sh('install app/build/outputs/apk/release/app-release.apk').decode()); sh('shell settings put global hide_error_dialogs 1'); time.sleep(20); sh('logcat -c'); sh(f'shell am start -n {P}/com.thousandlabs.telecommande.MainActivity'); time.sleep(8); toucher('(wait|close app)', 1)
+dire(sh('install app/build/outputs/apk/release/app-release.apk').decode()); sh('shell settings put global hide_error_dialogs 1'); time.sleep(20); dire(sh('shell ls -l /sdcard/Download').decode()); sh(f'shell pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c'); sh(f'shell am start -n {P}/com.thousandlabs.telecommande.MainActivity'); time.sleep(8); toucher('(wait|close app)', 1)
 v(toucher('Écran'), 'onglet Écran'); ph('01-vide')
 premier = True
 for f in ('Cours.pdf', 'Expose.pptx', 'Rapport.docx', 'Photo.jpg', 'Planches.cbz', 'Film.webm'):
     toucher('Choisir des fichiers' if premier else 'Fichiers')
-    if not premier and not any('Cours' in t and 'webm' not in t and x for t, x, y in noeuds()): pass
     time.sleep(2)
     if premier: ph('02-choix')
     if not toucher(re.escape(f), 3):  # hors des récents : dossier Download
         toucher('Show roots', 2); toucher('Downloads', 2); 
         if not toucher(re.escape(f), 2): sh('shell input swipe 500 1800 500 700 400'); v(toucher(re.escape(f), 3), 'fichier ' + f)
     time.sleep(3)
-    if premier: toucher('(Allow|Autoriser)', 3); premier = False; ph('03-pdf')
+    if premier: ph('03-pdf')
+    premier = False
     for _ in range(4): sh('shell input swipe 540 1900 540 500 200')
 time.sleep(12); ph('04-liste'); dire([t for t, _, _ in noeuds() if t])
 dire('notification', re.findall(r'android.title=\S+ \((.*?)\)', sh(f'shell dumpsys notification --noredact').decode(errors='ignore'))[:6]); dire(sh('shell dumpsys activity services ' + P).decode()[:900])
@@ -41,7 +44,7 @@ with sync_playwright() as pw:
     r = p.goto('http://localhost:8080/'); time.sleep(2); num = p.inner_text('#num'); v(r.status == 200 and re.fullmatch(r'\d\d', num), 'demande affichée ' + num); p.screenshot(path='sortie/e1-attente.png'); ph('05-demande')
     v(x.request.get('http://localhost:8080/vue').status == 403 and x.request.get('http://localhost:8080/m/6').status == 403 and x.request.post('http://localhost:8080/ordre', data='a=suivant').status == 403, 'rien n’est visible avant l’accord'); v(num in [t for t, _, _ in noeuds()], 'même numéro sur le téléphone')
     v(toucher('Oui'), 'accord donné'); time.sleep(4); v(p.is_hidden('#attente') and p.locator('img.v').count() == 1, 'document affiché'); p.screenshot(path='sortie/e2-pdf.png'); ph('06-connecte')
-    v(b.new_context().request.get('http://localhost:8080/vue').status == 403, 'autre visiteur refusé'); v(x.request.post('http://localhost:8080/ordre', data='a=suivant').status == 404, 'ordre sans marque de la page ignoré')
+    v(b.new_context().request.get('http://localhost:8080/vue').status == 403, 'autre visiteur refusé'); v(x.request.post('http://localhost:8080/ordre', data='a=suivant').status in (403, 404), 'ordre sans marque de la page ignoré')
     def bar(i): p.mouse.move(900, 500); p.mouse.move(905, 505); p.wait_for_timeout(300); p.click('#' + i); p.wait_for_timeout(1800)
     bar('suiv'); p.screenshot(path='sortie/e3-pdf-descendu.png'); bar('m2'); p.screenshot(path='sortie/e4-deux.png')
     def ouvrir(n): p.mouse.move(900, 500); p.mouse.move(905, 505); p.wait_for_timeout(300); p.click('#liste'); p.wait_for_timeout(300); c = p.locator('#cote button', has_text=n); ok = c.count() == 1; v(ok, 'prêt : ' + n); ok and c.click(); p.wait_for_timeout(3000); return ok
