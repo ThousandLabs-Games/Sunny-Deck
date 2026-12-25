@@ -48,6 +48,8 @@ Guide (`G`, dont « Nouveautés »), README, texte de version dans `.github/work
 - Rien n'est servi à un écran sans accord sur le téléphone ; la télé DLNA n'accède qu'avec le jeton et depuis son adresse.
 - Vidéo dans le navigateur d'une télé : son lecteur n'envoie pas le cookie de la page. Le fichier se demande donc avec `?j=` (jeton de l'écran accepté, lié à son adresse).
 - Aperçu vidéo du téléphone : `ecSuivre` et `ecCaler` (appli.js) ; la position ne doit jamais entrer dans le HTML de `dessinerEcran`, sinon la vidéo est recréée à chaque seconde.
+- Clavier des télés Samsung : `clavierTele`, `wifiIme` (appli.js), `ecrire`, `valider`, `entendre` (Samsung.java). `SendInputString` porte le texte entier, pas la dernière lettre. Un fil lit la télé en continu : ne plus lire la prise ailleurs.
+- Envoi direct automatique : `autoDirect` et `quitterDirect` (Ecran.java), réservé à un seul écran Samsung connecté par sa page ; un refus ramène au navigateur.
 - Réception : sans types d'événements dans res/xml/cible.xml, Android ne dit pas quel champ est actif et le texte ne s'écrit pas. `uiautomator` coupe le service pendant un essai.
 - `applicationId` reste `com.thousandlabs.sunnydeck` et la clé de signature ne change jamais.
 

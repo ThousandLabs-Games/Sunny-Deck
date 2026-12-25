@@ -24,7 +24,10 @@ import javax.net.ssl.X509TrustManager;
 /** Télécommande Wi-Fi des télés Samsung (2016 et après) : liaison chiffrée, acceptée une fois sur la télé. Java pur, essayé sans téléphone. */
 final class Samsung {
     static final class Refus extends IOException { Refus(String m) { super(m); } }
-    private final Socket s; private final InputStream i; private final OutputStream o; private final SecureRandom r = new SecureRandom(); String jeton = "", empreinte = ""; long vu = System.currentTimeMillis();
+    /** Ce que dit la télé de sa zone de texte : « start », « update » (avec le texte qu'elle contient) ou « end ». */
+    interface Ecoute { void ime(Samsung s, String quoi, String texte); }
+    static volatile Ecoute ecoute; private volatile boolean finie;
+    private final Socket s; private final InputStream i; private final OutputStream o; private final SecureRandom r = new SecureRandom(); String jeton = "", empreinte = ""; volatile long vu = System.currentTimeMillis();
 
     /** {nom, modèle, adresse matérielle} si une télé Samsung répond, sinon null. */
     static String[] infos(String hote) {
@@ -48,17 +51,23 @@ final class Samsung {
             String l = ligne(); if (l == null || !l.contains(" 101")) throw new IOException("non reconnue"); while ((l = ligne()) != null && !l.isEmpty()) { /* entêtes */ }
             long fin = System.currentTimeMillis() + attente;
             while (true) { long reste = fin - System.currentTimeMillis(); if (reste <= 0) throw new Refus("delai"); s.setSoTimeout((int) reste); String m; try { m = lire(); } catch (SocketTimeoutException e) { throw new Refus("delai"); } if (m == null) throw new IOException("fermée"); String ev = champ(m, "event"); if (ev.equals("ms.channel.connect")) { String j = champ(m, "token"); if (j.isEmpty()) { Matcher z = Pattern.compile("\"token\"\\s*:\\s*(\\d+)").matcher(m); if (z.find()) j = z.group(1); } jeton = j.isEmpty() ? ancien : j; break; } if (ev.equals("ms.channel.unauthorized")) throw new Refus("refus"); if (ev.equals("ms.channel.timeOut")) throw new Refus("delai"); }
+            s.setSoTimeout(0);
         } catch (IOException e) { fermer(); throw e; }
+        Thread f = new Thread(new Runnable() { public void run() { try { String m; while ((m = lire()) != null) { vu = System.currentTimeMillis(); entendre(m); } } catch (IOException | RuntimeException e) { /* liaison coupée */ } finie = true; fermer(); } }, "samsung"); f.setDaemon(true); f.start();
     }
+    private void entendre(String m) { String e = champ(m, "event"); Ecoute z = ecoute; if (z == null || !e.startsWith("ms.remote.ime")) return; String q = e.substring(13).toLowerCase(java.util.Locale.ROOT), t = ""; if (q.equals("update")) try { t = new String(java.util.Base64.getDecoder().decode(champ(m, "data")), "UTF-8"); } catch (IOException | IllegalArgumentException x) { return; } if (q.matches("start|update|end")) z.ime(this, q, t); }
     void touche(String k) throws IOException { envoyer("{\"method\":\"ms.remote.control\",\"params\":{\"Cmd\":\"Click\",\"DataOfCmd\":\"" + k.replaceAll("\\W", "") + "\",\"Option\":\"false\",\"TypeOfRemote\":\"SendRemoteKey\"}}"); }
     void souris(int x, int y) throws IOException { envoyer("{\"method\":\"ms.remote.control\",\"params\":{\"Cmd\":\"Move\",\"Position\":{\"x\":" + x + ",\"y\":" + y + ",\"Time\":\"0\"},\"TypeOfRemote\":\"ProcessMouseDevice\"}}"); }
     void clic() throws IOException { envoyer("{\"method\":\"ms.remote.control\",\"params\":{\"Cmd\":\"LeftClick\",\"TypeOfRemote\":\"ProcessMouseDevice\"}}"); }
-    void texte(String t) throws IOException { envoyer("{\"method\":\"ms.remote.control\",\"params\":{\"Cmd\":\"" + base64(t.getBytes("UTF-8")) + "\",\"DataOfCmd\":\"base64\",\"TypeOfRemote\":\"SendInputString\"}}"); envoyer("{\"method\":\"ms.remote.control\",\"params\":{\"TypeOfRemote\":\"SendInputEnd\"}}"); }
+    /** Contenu entier de la zone de texte ; à renvoyer à chaque lettre. */
+    void ecrire(String t) throws IOException { envoyer("{\"method\":\"ms.remote.control\",\"params\":{\"Cmd\":\"" + base64(t.getBytes("UTF-8")) + "\",\"DataOfCmd\":\"base64\",\"TypeOfRemote\":\"SendInputString\"}}"); }
+    void valider() throws IOException { envoyer("{\"method\":\"ms.remote.control\",\"params\":{\"TypeOfRemote\":\"SendInputEnd\"}}"); }
+    void texte(String t) throws IOException { ecrire(t); valider(); }
     /** Ouvre le navigateur de la télé sur une adresse. */
     void ouvrir(String url) throws IOException { envoyer("{\"method\":\"ms.channel.emit\",\"params\":{\"event\":\"ed.apps.launch\",\"to\":\"host\",\"data\":{\"action_type\":\"NATIVE_LAUNCH\",\"appId\":\"org.tizen.browser\",\"metaTag\":\"" + url.replaceAll("[\"\\\\]", "") + "\"}}}"); }
 
     synchronized void envoyer(String t) throws IOException { trame(1, t.getBytes("UTF-8")); vu = System.currentTimeMillis(); }
-    private void trame(int type, byte[] b) throws IOException {
+    private synchronized void trame(int type, byte[] b) throws IOException {
         ByteArrayOutputStream f = new ByteArrayOutputStream(); f.write(0x80 | type); if (b.length < 126) f.write(0x80 | b.length); else { f.write(0x80 | 126); f.write(b.length >> 8); f.write(b.length); } byte[] m = new byte[4]; r.nextBytes(m); f.write(m); for (int k = 0; k < b.length; k++) f.write(b[k] ^ m[k & 3]); o.write(f.toByteArray()); o.flush();
     }
     /** Message suivant de la télé, null si elle a raccroché. */
@@ -69,8 +78,8 @@ final class Samsung {
             byte[] d = new byte[(int) n]; int k = 0; while (k < n) { int z = i.read(d, k, (int) n - k); if (z < 0) return null; k += z; } int type = a & 15; if (type == 8) return null; if (type == 9) { trame(10, d); continue; } if (type == 10) continue; t.write(d); if ((a & 128) != 0) return t.toString("UTF-8");
         }
     }
-    /** Vide ce que la télé a envoyé entre-temps ; faux si la liaison est morte. */
-    synchronized boolean vivante() { if (s.isClosed() || System.currentTimeMillis() - vu > 90000) return false; try { s.setSoTimeout(1); for (int k = 0; k < 20; k++) if (lire() == null) return false; return true; } catch (SocketTimeoutException e) { return true; } catch (IOException e) { return false; } }
+    /** Faux si la liaison est coupée, ou muette depuis trop longtemps pour s'y fier. */
+    boolean vivante() { return !finie && !s.isClosed() && System.currentTimeMillis() - vu < 90000; }
     void fermer() { try { s.close(); } catch (IOException e) { /* déjà fermée */ } }
     private String ligne() throws IOException { StringBuilder b = new StringBuilder(); int c; while ((c = i.read()) >= 0 && c != '\n') if (c != '\r' && b.length() < 4000) b.append((char) c); return c < 0 && b.length() == 0 ? null : b.toString(); }
     /** Réveil d'une télé éteinte mais encore branchée. */

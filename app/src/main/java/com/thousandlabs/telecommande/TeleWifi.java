@@ -49,6 +49,11 @@ final class TeleWifi {
         catch (Samsung.Refus e) { return e.getMessage().equals("absente") ? "Cette télé n’est plus associée. Ajoutez-la à nouveau." : e.getMessage().equals("change") ? "Cette télé a changé. Supprimez-la, puis ajoutez-la à nouveau." : "La télé n’a pas donné son accord."; }
         catch (IOException | JSONException e) { return "La télé ne répond pas. Elle est peut-être éteinte ou sur un autre Wi-Fi."; }
     }
+    /** Ouvre la liaison à l'avance, sans rien dire si la télé est éteinte : elle peut alors signaler qu'elle attend du texte. */
+    static void veiller(final Context c, final String id) {
+        Thread t = new Thread(new Runnable() { public void run() { try { String x = prefs(c).getString(id, null); if (x == null) return; synchronized (OUVERTES) { Samsung s = OUVERTES.get(id); if (s != null && s.vivante()) return; } if (Samsung.infos(new JSONObject(x).getString("h")) != null) liaison(c, id); } catch (IOException | JSONException e) { /* pour plus tard */ } } }, "samsung-veille"); t.setDaemon(true); t.start();
+    }
+    static String nom(Samsung s) { synchronized (OUVERTES) { for (Map.Entry<String, Samsung> e : OUVERTES.entrySet()) if (e.getValue() == s) return e.getKey(); } return ""; }
     static String touche(Context c, String code) {
         int k = code.indexOf(','); if (k < 2) return "Commande illisible."; final String id = code.substring(1, k), t = code.substring(k + 1); String r = faire(c, id, new Ordre() { public void faire(Samsung s) throws IOException { s.touche(t); } });
         if (!r.isEmpty() && t.equals("KEY_POWER")) try { String m = new JSONObject(prefs(c).getString(id, "{}")).optString("m"); if (!m.isEmpty()) { Samsung.reveiller(m); return "Allumage demandé. Si la télé reste éteinte, utilisez l’infrarouge."; } } catch (Exception e) { /* message d'origine */ } return r;

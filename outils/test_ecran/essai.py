@@ -45,7 +45,7 @@ J = R + '/app/src/main/java/com/thousandlabs/telecommande/'
 subprocess.run(['javac', '-nowarn', '-encoding', 'UTF-8', '-d', '/tmp/essai_ecran', J + 'Http.java', J + 'Upnp.java', J + 'Samsung.java', J + 'Decoupe.java', R + '/outils/test_ecran/Essai.java'], check=True, stderr=subprocess.DEVNULL)
 r = subprocess.run(['java', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-cp', '/tmp/essai_ecran', 'com.thousandlabs.telecommande.Essai', IP, str(sam)], stderr=subprocess.PIPE, text=True); print(r.stderr if r.returncode and 'Exception' in r.stderr else '')
 
-assert ['KEY_VOLUP', 'TEXTE été "x"', 'SOURIS 4 -3', 'URL http://192.168.1.2:8080/'] == SAM[:4], SAM
+assert ['KEY_VOLUP', 'TEXTE été "x"', 'FIN', 'SOURIS 4 -3', 'URL http://192.168.1.2:8080/'] == SAM[:5], SAM
 # ---- Page du grand écran ----
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
