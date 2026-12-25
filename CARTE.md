@@ -17,6 +17,9 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Grand écran : commande sur le téléphone | assets/appli.js | `V.ecran`, `dessinerEcran`, `ecGestes` |
 | Mise en page « Lecture » : où couper ; dessin ; PDF enregistré | Decoupe.java ; Lecture.java ; PdfImages.java, `Ecran.exporter` | |
 | Pavé tactile : gestes du téléphone, rejeu sur l'écran | `Ecran.geste` ; assets/appli.js `V.pave` ; assets/ecran.html `gesteDe` | un seul écran, le « chef », exécute les clics |
+| Contrôle complet, côté téléphone | Commande.java (aiguillage), BluetoothClavier.java, Clavier.java (dispositions) ; assets/appli.js `V.total`, `V.ctl`, `ctGestes` | |
+| Contrôle complet, côté écran | Cible.java (service d'accessibilité), assets/appli.js `V.recevoir` | inactif tant qu'il n'est pas activé dans les réglages |
+| Liaison chiffrée entre les deux | Lien.java | Java pur ; nouvelle association seulement si la page de réception est ouverte |
 | Télés Samsung par Wi-Fi | Samsung.java (liaison), TeleWifi.java (accords), assets/appli.js `V.wifi`, `WK` | touche = `W<télé>,KEY_…` |
 | Serveur local et client réseau ; télés DLNA | Http.java ; Upnp.java | Java pur, essayés sans téléphone |
 | PowerPoint et Word vers PDF | Convertir.java, outils/convertisseur | `npm install && node build.mjs` refait assets/conv/conv.js |
@@ -43,6 +46,7 @@ Guide (`G`, dont « Nouveautés »), README, texte de version dans `.github/work
 - Grand écran : ne jamais prendre le verrou `rendu` en tenant celui d'`Ecran` (blocage). L'ordre est `rendu`, puis `Ecran`.
 - PDF écrit par la page cachée : marges dans la règle CSS `@page`, jamais dans `PrintAttributes` (Android ne finit alors pas l'écriture).
 - Rien n'est servi à un écran sans accord sur le téléphone ; la télé DLNA n'accède qu'avec le jeton et depuis son adresse.
+- Réception : sans types d'événements dans res/xml/cible.xml, Android ne dit pas quel champ est actif et le texte ne s'écrit pas. `uiautomator` coupe le service pendant un essai.
 - `applicationId` reste `com.thousandlabs.sunnydeck` et la clé de signature ne change jamais.
 
 ## Publication

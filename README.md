@@ -7,6 +7,7 @@ Télécommande infrarouge universelle pour Android, par **Thousand Labs Games**.
 - **Vrai écran de climatiseur** : température, modes, ventilation, volets et options connus pour chaque modèle de code.
 - **Séquences**, **programmes horaires**, **widget** de huit raccourcis, touches de volume du téléphone.
 - **Grand écran** : PDF, PowerPoint, Word, photos, vidéos, musiques et planches affichés sur une télé (DLNA), un tableau interactif ou un ordinateur (navigateur), sans rien y installer. Tableau blanc, crayon, pointeur, deux pages côte à côte. Mode Lecture : texte agrandi et pages coupées au format de l'écran, enregistrable en PDF. Pavé tactile, dessin et clavier depuis le téléphone.
+- **Contrôle complet** d'un tableau ou d'un ordinateur : souris, clavier, présentation et son. Par Bluetooth sans rien installer, ou par Wi-Fi chiffré avec Sunny Deck installé sur l'écran Android.
 - **Télés Samsung par Wi-Fi** (2016 et après) : toutes les touches sans viser, et ouverture de la page grand écran sans adresse à taper.
 - **Import** de fichiers `.ir` (format Flipper Zero) et sauvegarde des réglages.
 
