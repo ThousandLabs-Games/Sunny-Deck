@@ -358,7 +358,7 @@ final class Ecran {
     /** Rend vrai si l'appui a servi, y compris le relâchement de la touche. */
     private synchronized void chrono(String o, double d) {
         long m = System.currentTimeMillis();
-        if (o.equals("c") || o.equals("m")) { chM = o; chD = o.equals("m") ? (long) Math.max(1, Math.min(359999, d)) * 1000 : 0; chAcc = 0; chOn = true; chDebut = m; }
+        if (o.equals("c") || o.equals("m")) { chM = o; chD = o.equals("m") ? (long) Math.max(1, Math.min(359999, d)) * 1000 : 0; chAcc = 0; chOn = true; chDebut = m; if (chT == 2) chT = 0; } // un nouveau lancement se voit toujours sur l'écran
         else if (chM.isEmpty()) return;
         else if (o.equals("pause")) { if (chOn) { chAcc += m - chDebut; chOn = false; } }
         else if (o.equals("lance")) { if (!chOn) { chOn = true; chDebut = m; } }
