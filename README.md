@@ -10,7 +10,7 @@ Télécommande infrarouge universelle et boîte à outils de classe pour Android
 - **Pour présenter** : mode présentateur (diapositive suivante, notes du PowerPoint, chrono, touches de volume pour tourner les pages), chrono ou minuteur affiché sur l'écran, presse-papiers partagé dans les deux sens, logo Thousand Labs, Sunny Deck ou Jolly Roger affiché quand un écran se connecte.
 - **Contrôle complet** d'un tableau ou d'un ordinateur : souris, clavier, présentation et son. Par Bluetooth sans rien installer, ou par Wi-Fi chiffré avec Sunny Deck installé sur l'écran Android.
 - **Télés Samsung par Wi-Fi** (2016 et après) : toutes les touches sans viser, et ouverture de la page grand écran sans adresse à taper.
-- **Classe** : fichiers partagés aux élèves par QR code, sondage en direct avec résultats sur le grand écran, tirage au sort (noms, groupes, nombres).
+- **Classe** : fichiers partagés aux élèves par QR code, sondage en direct avec résultats sur le grand écran, quiz chronométré avec classement, questions anonymes des élèves, tirage au sort (noms, groupes, nombres), appel avec relevé à partager.
 - **Outils** : transfert de fichiers entre le téléphone et un ordinateur par Wi-Fi, données consommées par chaque appli.
 - **Import** de fichiers `.ir` (format Flipper Zero) et sauvegarde des réglages.
 

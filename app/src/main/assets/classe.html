@@ -15,6 +15,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .dp{display:block;border:2px dashed var(--bord);border-radius:18px;padding:28px 16px;text-align:center;cursor:pointer;background:var(--c)}.dp.on{border-color:var(--b);background:var(--c2)}.dp svg{width:40px;height:40px;color:var(--b)}
 .bt{display:inline-flex;align-items:center;gap:8px;background:var(--b);color:var(--bt);border:0;border-radius:24px;padding:11px 20px;font:inherit;font-weight:600;margin-top:12px;cursor:pointer}
 .pg{height:6px;border-radius:3px;background:var(--c2);margin-top:8px;overflow:hidden}.pg b{display:block;height:100%;background:var(--b);width:0}
+textarea,.qz input{width:100%;border:0;border-radius:12px;background:var(--c2);color:inherit;font:inherit;padding:12px;margin-top:10px}textarea{min-height:90px;resize:vertical}
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.qg button{border:0;border-radius:14px;color:#fff;font:inherit;font-weight:600;padding:22px 10px;min-height:84px;cursor:pointer}
 footer{text-align:center;color:var(--e2);font-size:12px;margin-top:34px}
 </style></head><body><main id="m"><div class="vi"><p class="pt">Connexion au téléphone…</p></div></main><footer>Sunny Deck, par Thousand Labs</footer>
 <script>
@@ -26,26 +28,39 @@ function ic(n){return '<svg viewBox="0 0 24 24">'+I[n]+'</svg>'}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function mo(t){return t<0?'':t<1048576?Math.max(1,Math.round(t/1024))+' Ko':(t/1048576).toFixed(t<10485760?1:0).replace('.',',')+' Mo'}
 function req(m,u,d,ok){var x=new XMLHttpRequest();x.open(m,u,true);x.timeout=10000;if(d)x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');x.onload=function(){if(ok)ok(x.status,x.responseText)};x.onerror=x.ontimeout=function(){if(ok)ok(0,'')};x.send(d||null)}
-function boucle(){req('GET','/etat?k='+K+'&v='+encodeURIComponent(V),null,function(s,t){var n=null;try{n=JSON.parse(t)}catch(e){}if(n){E=n;dessiner()}else if(!E){$m('<div class="vi">'+ic('ph')+'<p class="pt">Le téléphone ne répond pas. Il doit être sur le même Wi-Fi, avec Sunny Deck ouverte.</p></div>')}setTimeout(boucle,2000)})}
-function $m(h){if(h===H)return;H=h;document.getElementById('m').innerHTML=h;brancher()}
+function boucle(){req('GET','/etat?k='+K+'&v='+encodeURIComponent(V),null,function(s,t){var n=null;try{n=JSON.parse(t)}catch(e){}if(n){E=n;dessiner()}else if(!E){$m('<div class="vi">'+ic('ph')+'<p class="pt">Le téléphone ne répond pas. Il doit être sur le même Wi-Fi, avec Sunny Deck ouverte.</p></div>')}setTimeout(boucle,E&&E.qz?900:2000)})}
+function $m(h){if(h===H)return;var a=document.activeElement;if(a&&(a.id=='qt'||a.id=='qp')&&document.getElementById(a.id))return;H=h;document.getElementById('m').innerHTML=h;brancher()}
 function liste(l,cle){return l.length?'<div class="li">'+l.map(function(f){return '<a href="/f/'+f.id+(cle?'?k='+K:'')+'" download>'+ic('dl')+'<span>'+esc(f.n)+'<small>'+mo(f.t)+'</small></span></a>'}).join('')+'</div>':'<p class="pt">Aucun fichier pour l’instant.</p>'}
 function dessiner(){var e=E,h='';
- if(e.m=='e'){h='<h1>Classe</h1>';var s=e.so;
+ if(e.m=='e'){h='<h1>Classe</h1>'+quiz(e.qz);var s=e.so;
   if(s){h+='<h2>Sondage'+(s.ouvert?'':' terminé')+'</h2><div class="ca"><b>'+esc(s.q||'Votre réponse')+'</b><div class="li" style="margin-top:12px">'+s.c.map(function(c,i){var r=s.r?'<div class="bl"><small>'+(s.tot?Math.round(s.r[i]*100/s.tot):0)+' %</small><div><b style="width:'+(s.tot?s.r[i]*100/s.tot:0)+'%"></b></div></div>':'';return '<button class="ch'+(s.mon===i?' on':'')+'" data-c="'+i+'" data-n="'+s.n+'"'+(s.ouvert?'':' disabled')+'><i></i><span>'+esc(c)+r+'</span></button>'}).join('')+'</div>'+(s.mon!=null?'<p class="pt" style="margin:12px 0 0">Réponse envoyée. Vous pouvez la changer tant que le sondage est ouvert.</p>':'')+'</div>'}
+  if(e.qo)h+='<h2>Poser une question</h2><div class="ca"><textarea id="qt" maxlength="300" placeholder="Votre question, sans votre nom">'+esc(brouillon)+'</textarea><button class="bt" id="qe">Envoyer anonymement</button>'+(qMsg?'<p class="pt" style="margin:10px 0 0">'+qMsg+'</p>':'')+'</div>';
   h+='<h2>Fichiers partagés</h2>'+liste(e.f,1)}
  else if(e.m=='t'){h='<h1>Transfert avec le téléphone</h1><p class="pt">Les fichiers envoyés arrivent dans Téléchargements, dossier Sunny Deck.</p><label class="dp" id="dp">'+ic('up')+'<div><b>Envoyer des fichiers au téléphone</b><p class="pt" style="margin:6px 0 0">Glissez-les ici ou cliquez pour les choisir</p></div><input type="file" id="fi" multiple hidden></label><div id="ev">'+suivi()+'</div><h2>Fichiers du téléphone</h2>'+liste(e.f,0)}
  else if(e.m=='a')h='<div class="vi">'+ic('lk')+'<h1>Autorisez cet ordinateur</h1><p class="pt">Sur le téléphone, touchez Oui quand ce numéro s’affiche :</p><div class="nu">'+e.code+'</div></div>';
  else if(e.m=='x')h='<div class="vi">'+ic('lk')+'<h1>Ce lien a expiré</h1><p class="pt">Scannez le nouveau QR code affiché par l’enseignant.</p></div>';
  else h='<div class="vi">'+ic('ph')+'<h1>Transfert fermé</h1><p class="pt">Sur le téléphone, ouvrez Sunny Deck, onglet Outils, puis Transfert Wi-Fi. Cette page se met à jour toute seule.</p></div>';
  $m(h)}
+var brouillon='',qMsg='',pseudo='',pMsg='',QZC=['#D23F49','#3D6FD8','#E0A100','#2E9E5B'];try{pseudo=localStorage.getItem('sdp')||''}catch(e){}
+function quiz(z){if(!z)return '';var h='<h2>Quiz</h2><div class="ca qz">';
+ if(!z.moi)return h+'<b>Choisissez un pseudo pour jouer</b><input id="qp" maxlength="24" value="'+esc(pseudo)+'" placeholder="Pseudo"><button class="bt" id="qj">Rejoindre</button>'+(pMsg?'<p class="pt" style="margin:10px 0 0">'+pMsg+'</p>':'')+'</div>';
+ if(z.e==0)return h+'<b>'+esc(z.moi)+', vous êtes inscrit.</b><p class="pt" style="margin:6px 0 0">Le quiz commence bientôt, gardez cette page ouverte.</p></div>';
+ if(z.e==1){h+='<p class="pt" style="margin:0 0 6px">Question '+(z.i+1)+' · '+Math.ceil(z.reste/1000)+' s</p><b>'+esc(z.q||'')+'</b><div class="qg">';for(var i=0;i<z.c.length;i++)h+='<button data-r="'+i+'" style="background:'+QZC[i]+(z.rep!=null&&z.rep!==i?';opacity:.35':'')+'"'+(z.rep!=null?' disabled':'')+'>'+esc(z.c[i])+'</button>';return h+'</div>'+(z.rep!=null?'<p class="pt" style="margin:10px 0 0">Réponse envoyée.</p>':'')+'</div>'}
+ if(z.e==2)return h+'<b style="font-size:20px;color:'+(z.gain?'#2E9E5B':'#D23F49')+'">'+(z.gain?'Bonne réponse, +'+z.gain+' points':z.rep!=null?'Mauvaise réponse':'Pas de réponse')+'</b><p class="pt" style="margin:6px 0 0">Bonne réponse : '+esc(z.c[z.bon])+(z.rang?'<br>Vous êtes '+z.rang+(z.rang==1?'er':'e')+' avec '+z.pts+' points':'')+'</p></div>';
+ return h+'<b style="font-size:20px">'+(z.rang?'Classement final : '+z.rang+(z.rang==1?'er':'e')+', '+z.pts+' points':'Quiz terminé')+'</b>'+(z.top||[]).map(function(t,i){return '<p class="pt" style="margin:6px 0 0">'+(i+1)+'. '+esc(t[0])+' · '+t[1]+'</p>'}).join('')+'</div>'}
 function suivi(){return envois.map(function(x){return '<div class="ca" style="margin-top:10px"><span>'+esc(x.n)+'</span><small style="float:right;color:var(--e2)">'+(x.e=='ok'?'Envoyé':x.e=='ko'?'Échec':x.e=='at'?'En attente':Math.round(x.p*100)+' %')+'</small><div class="pg"><b style="width:'+(x.e=='ok'?100:x.p*100)+'%"></b></div></div>'}).join('')}
 function majSuivi(){var d=document.getElementById('ev');if(d)d.innerHTML=suivi()}
-function brancher(){var b=document.querySelectorAll('[data-c]'),i;for(i=0;i<b.length;i++)b[i].onclick=function(){var c=this.dataset.c,n=this.dataset.n;req('POST','/vote','k='+K+'&v='+encodeURIComponent(V)+'&c='+c+'&n='+n,function(){H='';req('GET','/etat?k='+K+'&v='+encodeURIComponent(V),null,function(s,t){try{E=JSON.parse(t);dessiner()}catch(e){}})})};
+function brancher(){var qt=document.getElementById('qt'),qe=document.getElementById('qe'),qj=document.getElementById('qj');
+ if(qt)qt.oninput=function(){brouillon=qt.value};if(qe)qe.onclick=function(){var t=qt.value.trim();if(!t)return;qe.disabled=true;req('POST','/question','k='+K+'&v='+encodeURIComponent(V)+'&t='+encodeURIComponent(t),function(s){if(s==200){brouillon='';qMsg='Question envoyée.'}else qMsg=s==429?'Attendez quelques secondes avant d’en envoyer une autre.':s==409?'Les questions sont fermées pour l’instant.':'Envoi impossible, réessayez.';H='';dessiner()})};
+ if(qj)qj.onclick=function(){var p=document.getElementById('qp').value.trim();if(!p)return;pseudo=p;try{localStorage.setItem('sdp',p)}catch(e){}req('POST','/joindre','k='+K+'&v='+encodeURIComponent(V)+'&p='+encodeURIComponent(p),function(s){pMsg=s==422?'Ce pseudo est déjà pris.':s==200?'':'Impossible de rejoindre.';H='';rafraichir()})};
+ var rb=document.querySelectorAll('[data-r]');for(var j=0;j<rb.length;j++)rb[j].onclick=function(){var z=E.qz;req('POST','/repondre','k='+K+'&v='+encodeURIComponent(V)+'&c='+this.getAttribute('data-r')+'&i='+z.i+'&n='+z.n,function(){H='';rafraichir()})};
+var b=document.querySelectorAll('[data-c]'),i;for(i=0;i<b.length;i++)b[i].onclick=function(){var c=this.dataset.c,n=this.dataset.n;req('POST','/vote','k='+K+'&v='+encodeURIComponent(V)+'&c='+c+'&n='+n,function(){H='';req('GET','/etat?k='+K+'&v='+encodeURIComponent(V),null,function(s,t){try{E=JSON.parse(t);dessiner()}catch(e){}})})};
  var fi=document.getElementById('fi'),dp=document.getElementById('dp');if(!fi)return;fi.onchange=function(){ajouter(fi.files);fi.value=''};
  dp.ondragover=function(e){e.preventDefault();dp.className='dp on'};dp.ondragleave=function(){dp.className='dp'};dp.ondrop=function(e){e.preventDefault();dp.className='dp';ajouter(e.dataTransfer.files)}}
 function ajouter(l){for(var i=0;i<l.length;i++)envois.push({f:l[i],n:l[i].name,p:0,e:'at'});majSuivi();suivant()}
 function suivant(){if(cours)return;var x=null;for(var i=0;i<envois.length;i++)if(envois[i].e=='at'){x=envois[i];break}if(!x)return;cours=x;x.e='en';var r=new XMLHttpRequest();r.open('POST','/envoi',true);r.setRequestHeader('X-Nom',encodeURIComponent(x.n));r.setRequestHeader('Content-Type','application/octet-stream');
  r.upload.onprogress=function(e){if(e.lengthComputable){x.p=e.loaded/e.total;majSuivi()}};r.onload=function(){x.e=r.status==200?'ok':'ko';fin()};r.onerror=function(){x.e='ko';fin()};r.send(x.f);
  function fin(){cours=null;majSuivi();suivant()}}
+function rafraichir(){req('GET','/etat?k='+K+'&v='+encodeURIComponent(V),null,function(s,t){try{E=JSON.parse(t);dessiner()}catch(e){}})}
 boucle();
 </script></body></html>

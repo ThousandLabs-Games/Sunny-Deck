@@ -5,7 +5,7 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 |---|---|---|
 | Écrans | assets/appli.js | `V.accueil`, `V.essai`, `V.tele`, `V.clim`, `V.sequences`, `V.programmes`, `V.guide` |
 | Onglets et tiroirs (carré en haut) | assets/appli.js | `ONG` (1re fonction = ouverture), `ongDe`, `tiroir`, `titre` |
-| Classe : partage QR, sondage, tirage | assets/appli.js `V.partage`, `V.sondage`, `V.tirage`, `clRecu` ; Classe.java (serveur port 8090, à part de l'écran) ; assets/classe.html, qr.js | élèves : clé `k` du QR ; ordinateur : cookie `sd` après accord |
+| Classe : partage QR, sondage, quiz, questions, tirage, appel (`V.appel`, sans serveur) | assets/appli.js `V.partage`, `V.sondage`, `V.tirage`, `clRecu` ; Classe.java (serveur port 8090, à part de l'écran) ; assets/classe.html, qr.js | élèves : clé `k` du QR ; ordinateur : cookie `sd` après accord |
 | Panneau Classe sur le grand écran | Ecran.java `cl` ; assets/appli.js `clMontrer`, `clCacher` ; assets/ecran.html `classe`, `qrDessin` | QR envoyé en modules `{n,b}` |
 | Transfert Wi-Fi | Classe.java `recevoir`, `donner` ; assets/appli.js `V.transfert` | gros envois : `Http.Flux`, corps lu par `Http.Borne` |
 | Données par appli | Donnees.java ; assets/appli.js `V.donnees`, `donRecu` | accès accordé dans les réglages |

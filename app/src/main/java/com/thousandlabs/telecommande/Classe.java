@@ -49,6 +49,12 @@ final class Classe implements Http.Traiteur, Http.Flux {
     private int suite = 1; private boolean transfert;
     private String question = ""; private String[] choix = new String[0]; private final Map<String, Integer> votes = new HashMap<>(); private boolean ouvert, montrer; private int sondageN;
     private String recoit = ""; private long recuO, recuT;
+    /* Questions anonymes des élèves */
+    static final class Question { int id; String t; long h; boolean lue; }
+    private final List<Question> questions = new ArrayList<>(); private final Map<String, Long> derniere = new HashMap<>(); private boolean qOuvert;
+    /* Quiz : 0 salle d'attente, 1 question en cours, 2 correction, 3 podium */
+    private int qzEtat = -1, qzN, qzI, qzBon, qzDuree; private long qzDebut; private String qzQ = ""; private String[] qzC = new String[0];
+    private final Map<String, String> joueurs = new HashMap<>(); private final Map<String, int[]> reps = new HashMap<>(); private final Map<String, Integer> scores = new HashMap<>(), gains = new HashMap<>();
 
     private static String hasard(int n) { byte[] b = new byte[n]; new SecureRandom().nextBytes(b); StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02x", x)); return s.toString(); }
     private static void prevenir() { Runnable r = signal; if (r != null) r.run(); }
@@ -86,6 +92,14 @@ final class Classe implements Http.Traiteur, Http.Flux {
         else if (a.equals("montrer")) montrer = "1".equals(v(p, "b"));
         else if (a.equals("finSondage")) { choix = new String[0]; question = ""; votes.clear(); ouvert = false; sondageN++; }
         else if (a.equals("transfert")) transfert = "1".equals(v(p, "b"));
+        else if (a.equals("questions")) qOuvert = "1".equals(v(p, "b"));
+        else if (a.equals("lue")) { int id = entier(v(p, "id")); for (Question x : questions) if (x.id == id) x.lue = !x.lue; }
+        else if (a.equals("effacerQ")) { int id = entier(v(p, "id")); if (id < 0) questions.clear(); else for (Iterator<Question> i = questions.iterator(); i.hasNext(); ) if (i.next().id == id) i.remove(); }
+        else if (a.equals("qzSalle")) { qzEtat = 0; qzN++; qzI = 0; joueurs.clear(); reps.clear(); scores.clear(); gains.clear(); }
+        else if (a.equals("qzQuestion") && qzEtat >= 0) { List<String> o = new ArrayList<>(); for (String x : v(p, "c").split("\n")) { x = x.trim(); if (!x.isEmpty() && o.size() < 4) o.add(x.length() > 80 ? x.substring(0, 80) : x); } if (o.size() < 2) return; qzQ = v(p, "q").length() > 200 ? v(p, "q").substring(0, 200) : v(p, "q"); qzC = o.toArray(new String[0]); qzBon = Math.max(0, Math.min(o.size() - 1, entier(v(p, "b")))); qzDuree = Math.max(5, Math.min(120, entier(v(p, "d")))) * 1000; qzI = entier(v(p, "i")); reps.clear(); gains.clear(); qzDebut = System.currentTimeMillis(); qzEtat = 1; }
+        else if (a.equals("qzCorriger") && qzEtat == 1) { for (Map.Entry<String, int[]> e : reps.entrySet()) if (e.getValue()[0] == qzBon) { int g = 500 + Math.round(500f * Math.max(0, qzDuree - e.getValue()[1]) / qzDuree); gains.put(e.getKey(), g); Integer x = scores.get(e.getKey()); scores.put(e.getKey(), (x == null ? 0 : x) + g); } qzEtat = 2; }
+        else if (a.equals("qzPodium") && qzEtat >= 0) qzEtat = 3;
+        else if (a.equals("qzFin")) { qzEtat = -1; joueurs.clear(); reps.clear(); scores.clear(); gains.clear(); qzN++; }
         else if (a.equals("accepter") || a.equals("refuser") || a.equals("deconnecter")) { int id = entier(v(p, "id")); for (Iterator<Poste> i = postes.iterator(); i.hasNext(); ) { Poste x = i.next(); if (x.code != id) continue; if (a.equals("accepter")) x.ok = true; else i.remove(); } }
         prevenir();
     }
@@ -103,6 +117,8 @@ final class Classe implements Http.Traiteur, Http.Flux {
             if (!recoit.isEmpty()) o.put("rc", new JSONObject().put("n", recoit).put("o", recuO).put("t", recuT));
             long m = System.currentTimeMillis(); JSONArray ps = new JSONArray(); for (Poste x : postes) if (x.ok || m - x.vu < 20000) ps.put(new JSONObject().put("id", x.code).put("n", x.nom).put("ok", x.ok).put("la", m - x.vu < 20000)); o.put("postes", ps);
             if (choix.length > 0) o.put("so", sondage(null, true));
+            o.put("qo", qOuvert); JSONArray qs = new JSONArray(); for (Question x : questions) qs.put(new JSONObject().put("id", x.id).put("t", x.t).put("h", x.h).put("lue", x.lue)); o.put("qs", qs);
+            if (qzEtat >= 0) o.put("qz", quiz(null));
             return o.toString();
         } catch (JSONException e) { return "{}"; }
     }
@@ -114,6 +130,17 @@ final class Classe implements Http.Traiteur, Http.Flux {
         return s;
     }
 
+    private JSONObject quiz(String v) throws JSONException {
+        JSONObject q = new JSONObject().put("e", qzEtat).put("n", qzN).put("i", qzI).put("j", joueurs.size());
+        if (qzEtat == 1 || qzEtat == 2) { q.put("q", qzQ).put("c", new JSONArray(java.util.Arrays.asList(qzC))).put("reste", Math.max(0, qzDuree - (System.currentTimeMillis() - qzDebut))).put("d", qzDuree).put("nr", reps.size()); }
+        if (qzEtat == 2) { int[] n = new int[qzC.length]; for (int[] x : reps.values()) if (x[0] >= 0 && x[0] < n.length) n[x[0]]++; JSONArray r = new JSONArray(); for (int x : n) r.put(x); q.put("bon", qzBon).put("r", r); }
+        if (qzEtat >= 2) { List<Map.Entry<String, Integer>> l = new ArrayList<>(scores.entrySet()); java.util.Collections.sort(l, (x, y) -> y.getValue() - x.getValue()); JSONArray t = new JSONArray(); for (int i = 0; i < l.size() && i < (v == null ? 10 : 5); i++) t.put(new JSONArray().put(joueurs.get(l.get(i).getKey())).put(l.get(i).getValue())); q.put("top", t);
+            if (v != null && scores.containsKey(v)) { int r = 1; for (Map.Entry<String, Integer> e : l) { if (e.getKey().equals(v)) break; r++; } q.put("rang", r).put("pts", scores.get(v)); } }
+        if (qzEtat == 0 && v == null) { JSONArray t = new JSONArray(); for (String x : joueurs.values()) t.put(x); q.put("noms", t); }
+        if (v != null) { if (joueurs.containsKey(v)) q.put("moi", joueurs.get(v)); int[] r = reps.get(v); if (r != null) q.put("rep", r[0]); if (gains.containsKey(v)) q.put("gain", gains.get(v)); }
+        return q;
+    }
+
     /* ---- Côté navigateur des élèves et de l'ordinateur ---- */
     @Override public boolean flux(Http.Requete q) { return q.methode.equals("POST") && q.chemin.equals("/envoi"); }
 
@@ -123,6 +150,14 @@ final class Classe implements Http.Traiteur, Http.Flux {
         if (u.equals("/etat")) { etatPour(q, r, moi); return; }
         if (u.startsWith("/f/")) { Doc d = null; int id = entier(u.substring(3)); synchronized (this) { boolean e = cleE.equals(q.p("k")); for (Doc x : e ? partage : moi != null && moi.ok ? envoi : new ArrayList<Doc>()) if (x.id == id) d = x; if (d != null) d.vus++; } if (d == null) { r.texte(403, "text/plain", "Lien expiré"); return; } prevenir(); donner(d, r); return; }
         if (u.equals("/vote") && q.methode.equals("POST")) { synchronized (this) { if (!cleE.equals(q.p("k")) || !ouvert || q.p("v").length() < 8 || q.p("v").length() > 64) { r.texte(403, "text/plain", ""); return; } int x = entier(q.p("c")); if (x < 0 || x >= choix.length || entier(q.p("n")) != sondageN) { r.texte(409, "text/plain", ""); return; } if (votes.size() < 500 || votes.containsKey(q.p("v"))) votes.put(q.p("v"), x); } prevenir(); r.texte(200, "application/json", "{}"); return; }
+        if (q.methode.equals("POST") && (u.equals("/question") || u.equals("/joindre") || u.equals("/repondre"))) { String v = q.p("v"); int code = 200;
+            synchronized (this) {
+                if (!cleE.equals(q.p("k")) || v.length() < 8 || v.length() > 64) code = 403;
+                else if (u.equals("/question")) { String t = q.p("t").trim(); Long d = derniere.get(v); long m = System.currentTimeMillis(); if (!qOuvert || t.isEmpty() || t.length() > 300 || questions.size() >= 200) code = 409; else if (d != null && m - d < 20000) code = 429; else { Question x = new Question(); x.id = suite++; x.t = t; x.h = m; questions.add(x); derniere.put(v, m); } }
+                else if (u.equals("/joindre")) { String n = q.p("p").trim().replaceAll("\\s+", " "); if (qzEtat < 0 || n.isEmpty() || n.length() > 24 || (joueurs.size() >= 200 && !joueurs.containsKey(v))) code = 409; else { for (Map.Entry<String, String> e : joueurs.entrySet()) if (!e.getKey().equals(v) && e.getValue().equalsIgnoreCase(n)) code = 422; if (code == 200) joueurs.put(v, n); } }
+                else { int c = entier(q.p("c")); long t = System.currentTimeMillis() - qzDebut; if (qzEtat != 1 || !joueurs.containsKey(v) || reps.containsKey(v) || entier(q.p("i")) != qzI || entier(q.p("n")) != qzN || c < 0 || c >= qzC.length || t > qzDuree + 1500) code = 409; else reps.put(v, new int[]{c, (int) Math.min(t, qzDuree)}); }
+            }
+            if (code == 200) prevenir(); r.texte(code, "application/json", "{}"); return; }
         if (u.equals("/envoi")) { if (moi == null || !moi.ok) { r.fermer = true; r.texte(403, "text/plain", ""); return; } recevoir(q, r); return; }
         r.texte(404, "text/plain", "Absent");
     }
@@ -133,7 +168,7 @@ final class Classe implements Http.Traiteur, Http.Flux {
         JSONObject o; boolean neuf = false;
         try {
             synchronized (this) {
-                if (!q.p("k").isEmpty() && cleE.equals(q.p("k"))) o = new JSONObject().put("m", "e").put("f", docs(partage)).put("so", choix.length > 0 ? sondage(q.p("v"), false) : JSONObject.NULL);
+                if (!q.p("k").isEmpty() && cleE.equals(q.p("k"))) o = new JSONObject().put("m", "e").put("f", docs(partage)).put("so", choix.length > 0 ? sondage(q.p("v"), false) : JSONObject.NULL).put("qo", qOuvert).put("qz", qzEtat >= 0 ? quiz(q.p("v")) : JSONObject.NULL);
                 else if (!q.p("k").isEmpty()) o = new JSONObject().put("m", "x");
                 else if (moi != null && moi.ok) o = new JSONObject().put("m", "t").put("f", docs(envoi)).put("r", recus.size()).put("ab", transfert);
                 else if (moi != null) o = new JSONObject().put("m", "a").put("code", moi.code);
