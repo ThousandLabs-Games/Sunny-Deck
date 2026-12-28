@@ -33,7 +33,7 @@ p{margin:0 0 12px}.pt{color:var(--e2);font-size:14px}
 .ty svg{color:var(--b);width:28px;height:28px}
 .li{background:var(--c);border-radius:18px;box-shadow:var(--omb);overflow:hidden}
 .li>*{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 16px;text-align:left;border-bottom:1px solid var(--bord)}
-.li>*:last-child{border:0}.li .g{flex:1;min-width:0}.li small{display:block;color:var(--e2);font-size:13px;line-height:1.35}
+.li>*:last-child{border:0}.li .ai{width:42px;height:42px;border-radius:11px;flex:none;object-fit:cover}.li .ai.l{display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--e);font-weight:700;font-size:18px}.mb.s{background:var(--c2);color:var(--e)}.nt summary{color:var(--b);font-size:13px;font-weight:600;margin-top:4px;list-style:none}.nt p{font-size:13px;color:var(--e2);white-space:pre-line;overflow-wrap:anywhere;margin:4px 0 0}.li .g{flex:1;min-width:0}.li small{display:block;color:var(--e2);font-size:13px;line-height:1.35}
 .li button:active,.ty button:active{background:var(--c2)}
 .li svg{color:var(--e2)}.li .rg{color:var(--r)}.li .rg svg{color:inherit}
 .mq>button{content-visibility:auto;contain-intrinsic-size:54px}

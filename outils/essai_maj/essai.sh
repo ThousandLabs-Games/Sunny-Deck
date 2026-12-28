@@ -3,7 +3,11 @@
 set -x; mkdir -p sortie; J=sortie/journal.txt; : > $J
 v() { adb shell dumpsys package $1 | grep -m1 versionName | tr -d ' \r'; }
 ph() { adb exec-out screencap -p > sortie/$1.png; }
-curl -sL -o td.apk https://github.com/ThousandLabs/Tone-Dial/releases/download/v1.53/ToneDial.apk
+# Tone Dial : avant-dernière version, pour essayer le petit correctif (catalogue attendu jusqu'à 10 min)
+for i in $(seq 1 40); do curl -sfL -o cat.json https://github.com/ThousandLabs-Games/Sunny-Deck/releases/download/correctifs/correctifs.json && break; sleep 15; done
+U=$(curl -sL "https://api.github.com/repos/ThousandLabs/Tone-Dial/releases?per_page=2" | python3 -c "import json,sys;r=json.load(sys.stdin);print(next(a['browser_download_url'] for a in r[1]['assets'] if a['name'].endswith('.apk')))")
+TD=$(echo "$U" | grep -oE '/v[^/]+/' | tr -d '/v'); echo "Tone Dial de départ $TD, catalogue $(wc -c < cat.json 2>/dev/null) octets" >> $J
+curl -sL -o td.apk "$U"
 curl -sL -o ta.apk https://github.com/ThousandLabs/Thousand-Admin/releases/download/v3.10/Thousand-Admin.apk
 ls -l *.apk >> $J
 adb install td.apk >> $J 2>&1; adb install ta.apk >> $J 2>&1; adb install app/build/outputs/apk/release/app-release.apk >> $J 2>&1
@@ -30,7 +34,7 @@ if adb shell dumpsys activity activities | grep -m1 -i topResumed | grep -qi set
   echo "autorisation demandée" >> $J; toucher '(?i)allow from this source' || adb shell input tap $((L*93/100)) $((H*43/100)); sleep 2; ph 2-autorisation
   adb shell input keyevent 4; sleep 4; toucher 'Tout mettre à jour' && echo "bouton trouvé (2)" >> $J; sleep 2; ph 2-debut; fi
 for i in $(seq 1 30); do sleep 5; ph 2-pendant; toucher '(?i)(update|install|mettre à jour|installer)' && { echo "confirmation $i" >> $J; sleep 2; }
-  A=$(v com.thousandlabs.tonedial); B=$(v com.thousandlabs.admin); [ "$A" != "versionName=1.53" ] && [ "$B" != "versionName=3.10" ] && break; done
+  A=$(v com.thousandlabs.tonedial); B=$(v com.thousandlabs.admin); [ "$A" != "versionName=$TD" ] && [ "$B" != "versionName=3.10" ] && break; done
 sleep 6; ph 3-fin; echo "APRES tonedial $(v com.thousandlabs.tonedial) admin $(v com.thousandlabs.admin)" >> $J
-adb logcat -d | grep -E "AndroidRuntime|SunnyDeck|PackageInstaller" | tail -60 >> $J
+adb logcat -d | grep -E "AndroidRuntime|SunnyDeck|PackageInstaller|correctif" | tail -60 >> $J
 cat $J

@@ -108,6 +108,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void importer() { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
         @JavascriptInterface public void sauver(String t) { aEnregistrer = t; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "SunnyDeck-sauvegarde.json"), 2); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
         @JavascriptInterface public String majEtat() { return MisesAJour.etat(MainActivity.this); }
+        @JavascriptInterface public void appliOuvrir(String p) { for (MisesAJour.Appli a : MisesAJour.LISTE) if (a.p.equals(p)) { Intent i = getPackageManager().getLaunchIntentForPackage(p); if (i != null) try { startActivity(i); return; } catch (Exception e) { } js("dire('Impossible d’ouvrir cette appli')"); } }
         @JavascriptInterface public void majVerifier() { MisesAJour.verifier(getApplicationContext()); }
         @JavascriptInterface public void majInstaller(final String paquet) { runOnUiThread(new Runnable() { public void run() { MisesAJour.installer(MainActivity.this, paquet); } }); }
         /** L'écran reste allumé pendant les installations : Android peut demander une confirmation. */
