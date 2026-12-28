@@ -113,13 +113,14 @@ def fiche(apk):
     m = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'", t)
     if not m: return None
     nom = (re.search(r"application-label(?:-fr)?:'([^']*)'", t) or re.search(r"application: label='([^']*)'", t))
-    icones = sorted(((int(d), c) for d, c in re.findall(r"application-icon-(\d+):'([^']+)'", t) if not c.endswith(".xml") and int(d) < 65534), reverse=True)
+    # xxhdpi (environ 144 px) suffit et reste léger ; sinon la plus grande disponible
+    icones = sorted(((int(d), c) for d, c in re.findall(r"application-icon-(\d+):'([^']+)'", t) if not c.endswith(".xml") and int(d) < 65534), key=lambda x: (x[0] < 320, x[0] if x[0] >= 320 else -x[0]))
     icone = ""
     with zipfile.ZipFile(apk) as z:
         for _, c in icones:
             try: b = z.read(c)
             except KeyError: continue
-            if len(b) < 90000: icone = ("data:image/webp;base64," if c.endswith(".webp") else "data:image/png;base64,") + base64.b64encode(b).decode(); break
+            if len(b) < 60000: icone = ("data:image/webp;base64," if c.endswith(".webp") else "data:image/png;base64,") + base64.b64encode(b).decode(); break
     return {"p": m[1], "code": int(m[2]), "vn": m[3], "n": nom[1] if nom else "", "ic": icone}
 
 

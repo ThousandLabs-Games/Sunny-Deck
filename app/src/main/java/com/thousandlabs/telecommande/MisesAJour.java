@@ -129,8 +129,8 @@ final class MisesAJour {
             if (a.empreinte.isEmpty()) a.empreinte = k.optString("sha"); if (!a.empreinte.equalsIgnoreCase(k.optString("sha"))) return;
             if (k.optLong("code") > 0) a.nouveau = k.optLong("code");
             if (a.code < 0 || a.nouveau <= a.code) return; JSONObject cs = k.optJSONObject("c"); String s = installeSha(c, a); if (cs == null || s.isEmpty()) return;
-            JSONObject x = cs.optJSONObject(s); String f = x == null ? "" : x.optString("f");
-            if (f.matches("[A-Za-z0-9._-]+\\.sdp")) { a.correctif = CORRECTIFS + f; a.tc = x.optLong("t"); }
+            JSONObject y = cs.optJSONObject(s); String nom = y == null ? "" : y.optString("f");
+            if (nom.matches("[A-Za-z0-9._-]+\\.sdp")) { a.correctif = CORRECTIFS + nom; a.tc = y.optLong("t"); }
         } finally { h.disconnect(); }
     }
     /** « v1.12.0 » donne 11200 (triple) ; « v3.0.7 » donne 7. */
