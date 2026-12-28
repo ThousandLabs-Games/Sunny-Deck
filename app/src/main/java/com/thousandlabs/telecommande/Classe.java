@@ -145,14 +145,18 @@ final class Classe implements Http.Traiteur, Http.Flux {
     @Override public boolean flux(Http.Requete q) { return q.methode.equals("POST") && q.chemin.equals("/envoi"); }
 
     @Override public void traiter(Http.Requete q, Http.Reponse r) throws IOException {
-        String u = q.chemin; Poste moi = poste(q);
+        String u = q.chemin, h = q.h("host").replaceAll(":\\d+$", "").replace("[", "").replace("]", "");
+        // Seules les adresses IP sont acceptées : un site piégé qui se fait passer pour le téléphone (« DNS rebinding ») est refusé.
+        if (!h.isEmpty() && !h.matches("[0-9.]+|[0-9a-fA-F:%.a-z]*:[0-9a-fA-F:%.a-z]*|localhost")) { r.fermer = true; r.texte(403, "text/plain", ""); return; }
+        // Un élève = une adresse sur le réseau : vider le navigateur ne donne pas de vote ou de joueur en plus.
+        final String ip = q.ip.getHostAddress(); Poste moi = poste(q);
         if (u.equals("/") && q.methode.matches("GET|HEAD")) { r.entete("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:"); r.texte(200, "text/html", page); return; }
-        if (u.equals("/etat")) { etatPour(q, r, moi); return; }
+        if (u.equals("/etat")) { etatPour(q, r, moi, ip); return; }
         if (u.startsWith("/f/")) { Doc d = null; int id = entier(u.substring(3)); synchronized (this) { boolean e = cleE.equals(q.p("k")); for (Doc x : e ? partage : moi != null && moi.ok ? envoi : new ArrayList<Doc>()) if (x.id == id) d = x; if (d != null) d.vus++; } if (d == null) { r.texte(403, "text/plain", "Lien expiré"); return; } prevenir(); donner(d, r); return; }
-        if (u.equals("/vote") && q.methode.equals("POST")) { synchronized (this) { if (!cleE.equals(q.p("k")) || !ouvert || q.p("v").length() < 8 || q.p("v").length() > 64) { r.texte(403, "text/plain", ""); return; } int x = entier(q.p("c")); if (x < 0 || x >= choix.length || entier(q.p("n")) != sondageN) { r.texte(409, "text/plain", ""); return; } if (votes.size() < 500 || votes.containsKey(q.p("v"))) votes.put(q.p("v"), x); } prevenir(); r.texte(200, "application/json", "{}"); return; }
-        if (q.methode.equals("POST") && (u.equals("/question") || u.equals("/joindre") || u.equals("/repondre"))) { String v = q.p("v"); int code = 200;
+        if (u.equals("/vote") && q.methode.equals("POST")) { synchronized (this) { if (!cleE.equals(q.p("k")) || !ouvert) { r.texte(403, "text/plain", ""); return; } int x = entier(q.p("c")); if (x < 0 || x >= choix.length || entier(q.p("n")) != sondageN) { r.texte(409, "text/plain", ""); return; } if (votes.size() < 500 || votes.containsKey(ip)) votes.put(ip, x); } prevenir(); r.texte(200, "application/json", "{}"); return; }
+        if (q.methode.equals("POST") && (u.equals("/question") || u.equals("/joindre") || u.equals("/repondre"))) { String v = ip; int code = 200;
             synchronized (this) {
-                if (!cleE.equals(q.p("k")) || v.length() < 8 || v.length() > 64) code = 403;
+                if (!cleE.equals(q.p("k"))) code = 403;
                 else if (u.equals("/question")) { String t = q.p("t").trim(); Long d = derniere.get(v); long m = System.currentTimeMillis(); if (!qOuvert || t.isEmpty() || t.length() > 300 || questions.size() >= 200) code = 409; else if (d != null && m - d < 20000) code = 429; else { Question x = new Question(); x.id = suite++; x.t = t; x.h = m; questions.add(x); derniere.put(v, m); } }
                 else if (u.equals("/joindre")) { String n = q.p("p").trim().replaceAll("\\s+", " "); if (qzEtat < 0 || n.isEmpty() || n.length() > 24 || (joueurs.size() >= 200 && !joueurs.containsKey(v))) code = 409; else { for (Map.Entry<String, String> e : joueurs.entrySet()) if (!e.getKey().equals(v) && e.getValue().equalsIgnoreCase(n)) code = 422; if (code == 200) joueurs.put(v, n); } }
                 else { int c = entier(q.p("c")); long t = System.currentTimeMillis() - qzDebut; if (qzEtat != 1 || !joueurs.containsKey(v) || reps.containsKey(v) || entier(q.p("i")) != qzI || entier(q.p("n")) != qzN || c < 0 || c >= qzC.length || t > qzDuree + 1500) code = 409; else reps.put(v, new int[]{c, (int) Math.min(t, qzDuree)}); }
@@ -164,11 +168,11 @@ final class Classe implements Http.Traiteur, Http.Flux {
 
     private synchronized Poste poste(Http.Requete q) { String k = q.cookie("sd"); if (k.isEmpty()) return null; for (Poste x : postes) if (x.cookie.equals(k) && x.ip.equals(q.ip.getHostAddress())) { x.vu = System.currentTimeMillis(); return x; } return null; }
 
-    private void etatPour(Http.Requete q, Http.Reponse r, Poste moi) throws IOException {
+    private void etatPour(Http.Requete q, Http.Reponse r, Poste moi, String ip) throws IOException {
         JSONObject o; boolean neuf = false;
         try {
             synchronized (this) {
-                if (!q.p("k").isEmpty() && cleE.equals(q.p("k"))) o = new JSONObject().put("m", "e").put("f", docs(partage)).put("so", choix.length > 0 ? sondage(q.p("v"), false) : JSONObject.NULL).put("qo", qOuvert).put("qz", qzEtat >= 0 ? quiz(q.p("v")) : JSONObject.NULL);
+                if (!q.p("k").isEmpty() && cleE.equals(q.p("k"))) o = new JSONObject().put("m", "e").put("f", docs(partage)).put("so", choix.length > 0 ? sondage(ip, false) : JSONObject.NULL).put("qo", qOuvert).put("qz", qzEtat >= 0 ? quiz(ip) : JSONObject.NULL);
                 else if (!q.p("k").isEmpty()) o = new JSONObject().put("m", "x");
                 else if (moi != null && moi.ok) o = new JSONObject().put("m", "t").put("f", docs(envoi)).put("r", recus.size()).put("ab", transfert);
                 else if (moi != null) o = new JSONObject().put("m", "a").put("code", moi.code);
