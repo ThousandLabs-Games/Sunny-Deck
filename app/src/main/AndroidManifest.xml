@@ -29,6 +29,8 @@
         <package android:name="com.thousandlabs.rioponeglyph" />
         <package android:name="com.thousandlabs.admin" />
         <package android:name="com.thousandlabs.dlock" />
+        <!-- Applis publiées plus tard (catalogue) : visibles parce qu'elles ont une icône dans le tiroir. -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>
     <uses-feature android:name="android.hardware.consumerir" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
