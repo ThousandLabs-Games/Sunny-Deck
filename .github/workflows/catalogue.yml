@@ -4,7 +4,7 @@ name: Catalogue et correctifs
 # Ne publie aucune version de Sunny Deck. Ne doit jamais échouer : les erreurs restent dans le journal.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "2,17,32,47 * * * *"
   workflow_dispatch:
   push:
     branches: [main, 'test/maj**']

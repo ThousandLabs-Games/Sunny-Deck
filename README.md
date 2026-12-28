@@ -13,7 +13,7 @@ Télécommande infrarouge universelle pour Android, par **Thousand Labs Games**.
 
 Télécharger : [SunnyDeck.apk](https://github.com/ThousandLabs-Games/Sunny-Deck/releases/latest/download/SunnyDeck.apk) · Site : https://thousandlabs-games.github.io
 
-- **Applis** : la bibliothèque de toutes les applis Android Thousand Labs publiées sur GitHub, nouvelles applis comprises. Tout se met à jour en un geste, et seule la partie modifiée est téléchargée quand c'est possible (correctifs préparés chaque heure par `.github/workflows/catalogue.yml`).
+- **Applis** : la bibliothèque de toutes les applis Android Thousand Labs publiées sur GitHub, nouvelles applis comprises. Tout se met à jour en un geste, et seule la partie modifiée est téléchargée quand c'est possible (correctifs préparés toutes les 15 minutes par `.github/workflows/catalogue.yml`).
 
 Internet ne sert qu'à chercher ces mises à jour sur GitHub. L'affichage sur grand écran reste sur le réseau local, et chaque écran doit être autorisé sur le téléphone. Aucune donnée n'est envoyée.
 
