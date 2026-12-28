@@ -27,7 +27,7 @@ for n in re.findall(r'<node[^>]*>',t):
         a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 P
 ); [ -n "$B" ] && adb shell input tap $B && return 0; return 1; }
-toucher '(?i)wait|close app'; toucher 'Applis' || adb shell input tap $((L*7/10)) $((H-150)); sleep 12; ph 1-liste
+toucher '(?i)wait|close app'; toucher 'Applis' || adb shell input tap $((L*9/10)) $((H-150)); sleep 12; ph 1-liste
 toucher 'Tout mettre à jour' && echo "bouton trouvé" >> $J
 sleep 4
 if adb shell dumpsys activity activities | grep -m1 -i topResumed | grep -qi settings; then # Android demande l'autorisation : on l'accorde comme l'utilisateur, puis on recommence
