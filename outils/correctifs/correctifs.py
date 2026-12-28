@@ -148,7 +148,9 @@ def principal():
     catalogue, garder, change = [], {"correctifs.json"}, False
     for org in ORGS:
         try: depots = api(f"orgs/{org}/repos?type=public&per_page=100")
-        except Exception as e: print(org, e); continue
+        except Exception:
+            try: depots = api(f"users/{org}/repos?type=owner&per_page=100")  # compte personnel, pas une organisation
+            except Exception as e: print(org, e); continue
         for dep in depots:
             d = dep["full_name"]
             if dep.get("archived"): continue
