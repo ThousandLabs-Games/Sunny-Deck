@@ -121,7 +121,51 @@ def fiche(apk):
             try: b = z.read(c)
             except KeyError: continue
             if len(b) < 60000: icone = ("data:image/webp;base64," if c.endswith(".webp") else "data:image/png;base64,") + base64.b64encode(b).decode(); break
+    if not icone:
+        try: icone = adaptative(apk, [c for d, c in re.findall(r"application-icon-(\d+):'([^']+)'", t) if c.endswith(".xml")])
+        except Exception as e: print("icône :", e)
     return {"p": m[1], "code": int(m[2]), "vn": m[3], "n": nom[1] if nom else "", "ic": icone}
+
+
+DENSITES = {"xxxhdpi": 6, "xxhdpi": 5, "xhdpi": 4, "hdpi": 3, "mdpi": 2, "nodpi": 1}
+def adaptative(apk, xmls):
+    """Icône adaptative (fond + premier plan en images) : assemblée en PNG arrondi de 144 px. Premier plan dessiné en vecteur : pas d'icône."""
+    if not xmls: return ""
+    from PIL import Image, ImageDraw
+    fichiers, couleurs, cle = {}, {}, None
+    for l in subprocess.run([aapt2(), "dump", "resources", apk], capture_output=True, text=True).stdout.splitlines():
+        m = re.match(r"\s*resource (0x[0-9a-f]+) ", l)
+        if m: cle = int(m[1], 16); continue
+        m = re.match(r"\s*\(([^)]*)\) \(file\) (\S+)", l)
+        if m and cle is not None: fichiers.setdefault(cle, []).append((max([v for k, v in DENSITES.items() if k in m[1]] or [0]), m[2])); continue
+        m = re.match(r"\s*\([^)]*\) #([0-9a-f]{6,8})\b", l)
+        if m and cle is not None: couleurs.setdefault(cle, m[1])
+    def refs(chemin):
+        r, el = {}, ""
+        for l in subprocess.run([aapt2(), "dump", "xmltree", "--file", chemin, apk], capture_output=True, text=True).stdout.splitlines():
+            m = re.match(r"\s*E: (\S+)", l)
+            if m: el = m[1]; continue
+            m = re.search(r":(?:drawable|src)\(0x[0-9a-f]+\)=@(0x[0-9a-f]+)", l)
+            if m: r.setdefault(el, int(m[1], 16))
+        return r
+    def image(i, z, prof=0):
+        if i is None: return None
+        if i in couleurs: return couleurs[i]
+        c = max(fichiers.get(i, []), default=None)
+        if not c: return None
+        if c[1].endswith(".xml"):
+            if prof > 1: return None
+            r = refs(c[1]); return image(next(iter(r.values()), None), z, prof + 1)
+        return Image.open(__import__("io").BytesIO(z.read(c[1]))).convert("RGBA")
+    with zipfile.ZipFile(apk) as z:
+        r = refs(xmls[0]); fg = image(r.get("foreground"), z); bg = image(r.get("background"), z)
+        if not isinstance(fg, Image.Image): print("icône : premier plan en vecteur"); return ""
+        S = max(fg.size); fond = Image.new("RGBA", (S, S), "#" + bg[-6:] if isinstance(bg, str) else (255, 255, 255, 255))
+        if isinstance(bg, Image.Image): fond = bg.resize((S, S))
+        fond.alpha_composite(fg.resize((S, S)))
+        k = S * 18 // 108; ic = fond.crop((k, k, S - k, S - k)).resize((144, 144), Image.LANCZOS)
+        masque = Image.new("L", (144, 144), 0); ImageDraw.Draw(masque).rounded_rectangle((0, 0, 143, 143), 32, fill=255); ic.putalpha(masque)
+        o = __import__("io").BytesIO(); ic.save(o, "PNG"); return "data:image/png;base64," + base64.b64encode(o.getvalue()).decode()
 
 
 def triple(tag, code):
@@ -160,7 +204,7 @@ def principal():
                 if not versions: continue
                 der = versions[0]; x = apk_de(der); dig = (x.get("digest") or "").removeprefix("sha256:")
                 a = avant.get(d)
-                if a and a["tag"] == der["tag_name"] and a["taille"] == x["size"] and all(c["f"] in deposes for c in a["c"].values()):
+                if a and a.get("icv") == 2 and a["tag"] == der["tag_name"] and a["taille"] == x["size"] and all(c["f"] in deposes for c in a["c"].values()):
                     catalogue.append(a); garder.update(c["f"] for c in a["c"].values()); continue
                 nv = os.path.join(dossier, "nouveau.apk"); telecharger(x["browser_download_url"], nv)
                 s = sha(nv)
@@ -168,7 +212,8 @@ def principal():
                 f = fiche(nv)
                 if not f: continue
                 a = {"d": d, "p": f["p"], "n": f["n"] or dep["name"].replace("-", " "), "tag": der["tag_name"], "v": f["vn"], "code": f["code"], "triple": triple(der["tag_name"], f["code"]),
-                     "url": x["browser_download_url"], "taille": x["size"], "sha": s, "ic": f["ic"], "notes": (der.get("body") or "")[:400], "c": {}}
+                     "url": x["browser_download_url"], "taille": x["size"], "sha": s, "ic": f["ic"], "notes": (der.get("body") or "")[:400], "c": {}, "icv": 2}
+                print(d, "icône", "oui" if f["ic"] else "non")
                 for v in versions[1:ANCIENNES + 1]:
                     try:
                         va = os.path.join(dossier, "ancien.apk"); telecharger(apk_de(v)["browser_download_url"], va); sa = sha(va)
