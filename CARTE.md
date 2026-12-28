@@ -24,6 +24,11 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Télés Samsung par Wi-Fi | Samsung.java (liaison), TeleWifi.java (accords), assets/appli.js `V.wifi`, `WK` | touche = `W<télé>,KEY_…` |
 | Serveur local et client réseau ; télés DLNA | Http.java ; Upnp.java | Java pur, essayés sans téléphone |
 | PowerPoint et Word vers PDF | Convertir.java, outils/convertisseur | `npm install && node build.mjs` refait assets/conv/conv.js |
+| Présentateur (diapo suivante, notes, volume) | assets/appli.js `V.pres`, `presMaj` ; Ecran.java `suivante`, `presentateur`, `volume2` ; Notes.java (notes PowerPoint, lues avant la conversion) | |
+| Chrono et minuteur | Ecran.java `chrono` (état `ch` dans `commun`) ; assets/appli.js `V.chrono`, `chMaj` ; assets/ecran.html `chTic` | `t` : 0 coin, 1 grand, 2 caché |
+| Presse-papiers partagé | Ecran.java `presse` (état `pp`) ; assets/appli.js `ppFeuille` ; assets/ecran.html `ouvrirPP` | le texte venu de l'écran est copié seul sur le téléphone |
+| Logo d'accueil | assets/logos/ ; route `/logo/` (Ecran.java) ; pont `ecLogo` ; assets/appli.js `logoFeuille` ; assets/ecran.html `intro` | |
+| Tuiles « Outils » de l'onglet Écran | assets/appli.js `ecOutils` | |
 | Notification et maintien en veille | EcranService.java | |
 | Widget | Raccourcis.java, res/layout/raccourcis.xml | |
 | Code texte vers durées infrarouges | cpp/infra.cpp | format des codes en tête de fichier |
@@ -41,6 +46,7 @@ Guide (`G`, dont « Nouveautés »), README, texte de version dans `.github/work
 - `outils/test_infra/essai.sh` : relit les signaux produits. Avec un fichier de codes en argument, contrôle la liste.
 
 ## Pièges
+- `#ch` est l'identifiant du champ de `demander` dans appli.js : ne pas le réutiliser (le chrono du téléphone est `#chv`).
 - Base irdb (probonopd) : licence avec obligations, ne pas l'ajouter. Le dossier CSV de Flipper-IRDB en vient et ses protocoles sont faux.
 - Certaines clims ne reçoivent que les changements : toujours envoyer aussi l'état précédent (`Moteur.clim`).
 - Un envoi infrarouge bloque : jamais sur le fil principal. Android refuse plus de 2 secondes.
