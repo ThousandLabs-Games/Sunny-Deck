@@ -4,6 +4,11 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Sujet | Fichier | Repère |
 |---|---|---|
 | Écrans | assets/appli.js | `V.accueil`, `V.essai`, `V.tele`, `V.clim`, `V.sequences`, `V.programmes`, `V.guide` |
+| Onglets et tiroirs (carré en haut) | assets/appli.js | `ONG` (1re fonction = ouverture), `ongDe`, `tiroir`, `titre` |
+| Classe : partage QR, sondage, tirage | assets/appli.js `V.partage`, `V.sondage`, `V.tirage`, `clRecu` ; Classe.java (serveur port 8090, à part de l'écran) ; assets/classe.html, qr.js | élèves : clé `k` du QR ; ordinateur : cookie `sd` après accord |
+| Panneau Classe sur le grand écran | Ecran.java `cl` ; assets/appli.js `clMontrer`, `clCacher` ; assets/ecran.html `classe`, `qrDessin` | QR envoyé en modules `{n,b}` |
+| Transfert Wi-Fi | Classe.java `recevoir`, `donner` ; assets/appli.js `V.transfert` | gros envois : `Http.Flux`, corps lu par `Http.Borne` |
+| Données par appli | Donnees.java ; assets/appli.js `V.donnees`, `donRecu` | accès accordé dans les réglages |
 | Guide et nouveautés | assets/appli.js | `const G=` |
 | Types d'appareils, libellés et icônes des touches | assets/touches.js | `CAT`, `T`, `MODE`, `OPT` |
 | Couleurs, tailles | assets/style.css | `:root`, `.nuit` |
@@ -28,7 +33,7 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Chrono et minuteur | Ecran.java `chrono` (état `ch` dans `commun`) ; assets/appli.js `V.chrono`, `chMaj` ; assets/ecran.html `chTic` | `t` : 0 coin, 1 grand, 2 caché |
 | Presse-papiers partagé | Ecran.java `presse` (état `pp`) ; assets/appli.js `ppFeuille` ; assets/ecran.html `ouvrirPP` | le texte venu de l'écran est copié seul sur le téléphone |
 | Logo d'accueil | assets/logos/ ; route `/logo/` (Ecran.java) ; pont `ecLogo` ; assets/appli.js `logoFeuille` ; assets/ecran.html `intro` | |
-| Tuiles « Outils » de l'onglet Écran | assets/appli.js `ecOutils` | |
+| Tuiles de l'onglet Écran | assets/appli.js `ecOutils` | rien qui soit déjà dans le tiroir |
 | Notification et maintien en veille | EcranService.java | |
 | Widget | Raccourcis.java, res/layout/raccourcis.xml | |
 | Code texte vers durées infrarouges | cpp/infra.cpp | format des codes en tête de fichier |
@@ -40,12 +45,14 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 Guide (`G`, dont « Nouveautés »), README, texte de version dans `.github/workflows/build.yml`.
 
 ## Vérifier
-- `python3 outils/apercu.py` : parcourt l'appli dans Chromium, images dans /tmp/v.
+- `python3 outils/apercu.py` : parcourt l'appli dans Chromium, images dans /tmp/v. Autres fonctions : `#tirb` puis `[data-tf=…]`.
 - `python3 outils/test_ecran/essai.py` : serveur, détection et télé simulée, page du grand écran dans Chromium.
 - Branche `test/ecran...` : téléphone virtuel avec de vrais documents et une télé simulée, captures sur la branche `captures-ecran`.
 - `outils/test_infra/essai.sh` : relit les signaux produits. Avec un fichier de codes en argument, contrôle la liste.
 
 ## Pièges
+- Code lancé au démarrage : ce qu'il utilise doit être déclaré plus haut (`ONG`, `var CL`).
+- `.sw` est l'interrupteur des programmes (div) ; les cases à cocher en interrupteur utilisent `label.opt`.
 - `#ch` est l'identifiant du champ de `demander` dans appli.js : ne pas le réutiliser (le chrono du téléphone est `#chv`).
 - Base irdb (probonopd) : licence avec obligations, ne pas l'ajouter. Le dossier CSV de Flipper-IRDB en vient et ses protocoles sont faux.
 - Certaines clims ne reçoivent que les changements : toujours envoyer aussi l'état précédent (`Moteur.clim`).

@@ -58,7 +58,7 @@ final class Ecran {
     private boolean auto, autoNon; // envoi direct choisi par l'appli ; refusé pour cet affichage
     private Upnp.Tele tele; private String teleErr = "", teleEtat = ""; private List<Upnp.Tele> trouves = new ArrayList<>(); private boolean cherche; private Network lie;
     /** Chrono ou minuteur affiché sur les écrans ; presse-papiers partagé ; logo montré à la connexion. */
-    private String chM = "", pp = "", ppDe = ""; private long chD, chAcc, chDebut; private boolean chOn; private int chT, ppN, intro = 1;
+    private String chM = "", pp = "", ppDe = ""; private long chD, chAcc, chDebut; private boolean chOn; private int chT, ppN, intro = 1; private String cl = ""; // panneau de l'onglet Classe (QR code, sondage, tirage)
     static volatile boolean presentateur; // vue « Présentateur » ouverte : les touches de volume tournent les pages
     private final List<JSONObject> gestes = new ArrayList<>(); private int geste; private float[] curseur;
     private final Object rendu = new Object(); private final Map<String, byte[]> cache = new LinkedHashMap<String, byte[]>(16, .75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 10; } };
@@ -205,6 +205,7 @@ final class Ecran {
         String a = q.p("a"); if (!actif) return; activite = System.currentTimeMillis();
         if (telephone && a.equals("chrono")) { chrono(q.p("o"), q.nombre("d", 0)); return; }
         if (a.equals("presse")) { presse(q.p("s"), telephone); return; }
+        if (telephone && a.equals("classe")) { String j = q.p("j"); synchronized (this) { cl = j.length() > 30000 ? "" : j; change(false); } return; }
         if (telephone && a.equals("logo")) { synchronized (this) { intro++; change(false); } return; }
         if (a.equals("suivant")) { tourner(1); return; } if (a.equals("precedent")) { tourner(-1); return; }
         synchronized (this) {
@@ -341,6 +342,7 @@ final class Ecran {
     private JSONObject commun() throws JSONException {
         JSONObject o = new JSONObject().put("v", v).put("vv", vv).put("noir", masque).put("liste", liste());
         if (!chM.isEmpty()) o.put("ch", new JSONObject().put("m", chM).put("d", chD).put("e", chAcc + (chOn ? System.currentTimeMillis() - chDebut : 0)).put("on", chOn).put("t", chT));
+        if (!cl.isEmpty()) try { o.put("cl", new JSONObject(cl)); } catch (JSONException e) { cl = ""; }
         if (ppN > 0) o.put("pp", new JSONObject().put("s", pp).put("n", ppN).put("de", ppDe));
         if (c != null) { android.content.SharedPreferences s = c.getSharedPreferences("ecran", 0); o.put("lg", s.getString("logo", "equipe")).put("lgn", s.getString("nom", "Thousand Labs")).put("li", intro); }
         if (courant == null) return o;

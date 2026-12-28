@@ -19,9 +19,17 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Petit serveur web pour les écrans du même réseau, et petit client pour parler aux télés. Java pur : essayé sans téléphone. */
 final class Http {
     interface Traiteur { void traiter(Requete q, Reponse r) throws IOException; }
+    /** Traiteur qui lit lui-même le corps d'une demande (envoi de gros fichiers), sans limite de taille. */
+    interface Flux { boolean flux(Requete q); }
+    static final class Borne extends InputStream {
+        private final InputStream i; long reste; Borne(InputStream i, long n) { this.i = i; reste = n; }
+        @Override public int read() throws IOException { if (reste <= 0) return -1; int c = i.read(); if (c >= 0) reste--; return c; }
+        @Override public int read(byte[] b, int o, int l) throws IOException { if (reste <= 0) return -1; int z = i.read(b, o, (int) Math.min(l, reste)); if (z > 0) reste -= z; return z; }
+        @Override public long skip(long n) throws IOException { long d = 0; byte[] b = new byte[16384]; while (d < n) { int z = read(b, 0, (int) Math.min(b.length, n - d)); if (z < 0) return -1; d += z; } return d; }
+    }
 
     static final class Requete {
-        String methode, chemin; final Map<String, String> params = new HashMap<>(), entetes = new HashMap<>(); InetAddress ip, local;
+        String methode, chemin; InputStream corps; long taille; final Map<String, String> params = new HashMap<>(), entetes = new HashMap<>(); InetAddress ip, local;
         String p(String n) { String v = params.get(n); return v == null ? "" : v; }
         String h(String n) { String v = entetes.get(n); return v == null ? "" : v; }
         double nombre(String n, double d) { try { double v = Double.parseDouble(p(n)); return Double.isNaN(v) || Double.isInfinite(v) ? d : v; } catch (NumberFormatException e) { return d; } }
@@ -70,7 +78,9 @@ final class Http {
             Reponse r = new Reponse(o); r.tete = q.methode.equals("HEAD"); r.fermer = m[2].equals("HTTP/1.0") || q.h("connection").equalsIgnoreCase("close");
             if (!q.h("transfer-encoding").isEmpty()) return;
             int n = 0; try { n = q.h("content-length").isEmpty() ? 0 : Integer.parseInt(q.h("content-length")); } catch (NumberFormatException e) { return; }
-            if (n < 0 || n > 65536) return; if (n > 0) { byte[] b = new byte[n]; int d = 0; while (d < n) { int z = i.read(b, d, n - d); if (z < 0) return; d += z; } lire(new String(b, "UTF-8"), q.params); }
+            if (n < 0) return;
+            if (t instanceof Flux && ((Flux) t).flux(q)) { Borne b = new Borne(i, n); q.corps = b; q.taille = n; t.traiter(q, r); if (!r.envoyee) r.texte(404, "text/plain", "Absent"); if (b.reste > 0 && b.skip(b.reste) < 0) return; if (b.reste > 0 || r.fermer) return; continue; }
+            if (n > 65536) return; if (n > 0) { byte[] b = new byte[n]; int d = 0; while (d < n) { int z = i.read(b, d, n - d); if (z < 0) return; d += z; } lire(new String(b, "UTF-8"), q.params); }
             t.traiter(q, r); if (!r.envoyee) r.texte(404, "text/plain", "Absent"); if (r.fermer) return;
         }
     }

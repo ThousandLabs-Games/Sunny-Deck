@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
     private static final java.util.concurrent.ExecutorService RESEAU = java.util.concurrent.Executors.newSingleThreadExecutor();
     private volatile boolean total; private final Runnable commandes = new Runnable() { public void run() { js("window.ctRecu&&ctRecu()"); } };
     private final Runnable ecrans = new Runnable() { public void run() { js("window.ecRecu&&ecRecu()"); } };
+    private final Runnable classes = new Runnable() { public void run() { js("window.clRecu&&clRecu()"); } }; private boolean clOrdi; private static final java.util.concurrent.ExecutorService DONNEES = java.util.concurrent.Executors.newSingleThreadExecutor();
     private final Runnable majs = new Runnable() { public void run() { js("window.majRecu&&majRecu()"); } };
     private final Runnable recharger = new Runnable() { public void run() { js("recharger()"); } };
 
@@ -58,7 +59,7 @@ public class MainActivity extends Activity {
     private boolean nuit() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     private void barres(boolean n) { int f = n ? 0xFF12132B : 0xFFEFEFF6; getWindow().setStatusBarColor(f); getWindow().setNavigationBarColor(f); getWindow().getDecorView().setSystemUiVisibility(n ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR); }
     void js(final String s) { runOnUiThread(new Runnable() { public void run() { if (w != null) w.evaluateJavascript(s, null); } }); }
-    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; Ecran.signal = ecrans; Ecran.message = avis; Commande.signal = commandes; Cible.signal = commandes; Samsung.ecoute = saisie; visible = true; if (w.getProgress() == 100) recevoir(); js("window.ecRecu&&ecRecu();window.recharger&&recharger();window.majRecu&&majRecu()"); }
+    @Override protected void onResume() { super.onResume(); Moteur.signal = recharger; MisesAJour.signal = majs; Ecran.signal = ecrans; Ecran.message = avis; Classe.signal = classes; Classe.message = avis; Commande.signal = commandes; Cible.signal = commandes; Samsung.ecoute = saisie; visible = true; if (w.getProgress() == 100) recevoir(); js("window.ecRecu&&ecRecu();window.recharger&&recharger();window.majRecu&&majRecu()"); }
     @Override protected void onPause() { super.onPause(); visible = false; Cible.page = false; Moteur.signal = null; }
     @Override protected void onDestroy() { if (Samsung.ecoute == saisie) Samsung.ecoute = null; if (Ecran.signal == ecrans) { Ecran.signal = null; Ecran.message = null; } if (Commande.signal == commandes) Commande.signal = null; if (Cible.signal == commandes) Cible.signal = null; if (w != null) { w.destroy(); w = null; } super.onDestroy(); }
     @Override public void onBackPressed() { w.evaluateJavascript("retour()", new android.webkit.ValueCallback<String>() { public void onReceiveValue(String r) { if ("false".equals(r) || "null".equals(r)) finish(); } }); }
@@ -73,7 +74,7 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { super.onRequestPermissionsResult(code, p, r); if (code == 6) { ordre("a=btDemarrer"); js("window.ctRecu&&ctRecu()"); } }
     private void ordre(String q) { Http.Requete r = new Http.Requete(); Http.lire(q, r.params); Commande.UN.ouvrir(this).ordre(r); }
     @Override protected void onActivityResult(int code, int r, Intent d) {
-        super.onActivityResult(code, r, d); if (code == 7) { ordre("a=btDemarrer"); return; } if (code == 3) { if (r != RESULT_OK || d == null) return; java.util.ArrayList<Uri> l = new java.util.ArrayList<>(); android.content.ClipData c = d.getClipData(); if (c != null) for (int i = 0; i < c.getItemCount(); i++) l.add(c.getItemAt(i).getUri()); else l.add(d.getData()); montrer(l); return; }
+        super.onActivityResult(code, r, d); if (code == 7) { ordre("a=btDemarrer"); return; } if (code == 9) { if (r != RESULT_OK || d == null) return; java.util.ArrayList<Uri> l = new java.util.ArrayList<>(); android.content.ClipData c = d.getClipData(); if (c != null) for (int i = 0; i < c.getItemCount(); i++) l.add(c.getItemAt(i).getUri()); else l.add(d.getData()); Classe.UN.ajouter(this, l, clOrdi); return; } if (code == 3) { if (r != RESULT_OK || d == null) return; java.util.ArrayList<Uri> l = new java.util.ArrayList<>(); android.content.ClipData c = d.getClipData(); if (c != null) for (int i = 0; i < c.getItemCount(); i++) l.add(c.getItemAt(i).getUri()); else l.add(d.getData()); montrer(l); return; }
         if (r != RESULT_OK || d == null || d.getData() == null) return; final Uri u = d.getData();
         try {
             if (code == 1) {
@@ -157,6 +158,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void ecDemarrer() { runOnUiThread(new Runnable() { public void run() { String e = Ecran.UN.demarrer(MainActivity.this); if (e.isEmpty()) { notifications(); js("ecRecu()"); } else js("dire(" + JSONObject.quote(e) + ")"); } }); }
         @JavascriptInterface public String presseLire() { final String[] r = {""}; final java.util.concurrent.CountDownLatch f = new java.util.concurrent.CountDownLatch(1); runOnUiThread(new Runnable() { public void run() { try { android.content.ClipData d = ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip(); if (d != null && d.getItemCount() > 0) { CharSequence t = d.getItemAt(0).coerceToText(MainActivity.this); if (t != null) r[0] = t.toString(); } } catch (Exception e) { /* refusé */ } f.countDown(); } }); try { f.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { /* rien */ } return r[0]; }
         @JavascriptInterface public void presseCopier(final String s) { runOnUiThread(new Runnable() { public void run() { try { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Sunny Deck", s)); js("dire('Copié sur le téléphone')"); } catch (Exception e) { js("dire('Copie refusée')"); } } }); }
+        @JavascriptInterface public String clDemarrer() { return Classe.UN.demarrer(MainActivity.this); }
+        @JavascriptInterface public String clEtat() { return Classe.UN.etat(); }
+        @JavascriptInterface public void clOrdre(String q) { java.util.Map<String, String> m = new java.util.HashMap<>(); Http.lire(q, m); Classe.UN.ordre(m); }
+        @JavascriptInterface public void clAjouter(boolean ordi) { clOrdi = ordi; try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 9); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
+        @JavascriptInterface public void clOuvrir(int id) { Uri u = Classe.UN.recu(id); if (u == null || !"content".equals(u.getScheme())) { js("dire('Ouvrez le dossier Téléchargements, puis Sunny Deck')"); return; } try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, getContentResolver().getType(u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception e) { js("dire('Aucune appli ne sait ouvrir ce fichier')"); } }
+        @JavascriptInterface public void donnees(final int periode, final boolean wifi, final int debut) { DONNEES.execute(new Runnable() { public void run() { js("donRecu(" + JSONObject.quote(Donnees.lire(getApplicationContext(), periode, wifi, debut)) + ")"); } }); }
+        @JavascriptInterface public void donReglage() { try { startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); } catch (Exception e) { js("dire('Réglages introuvables')"); } }
         @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
     }
 }
