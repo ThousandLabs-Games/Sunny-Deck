@@ -131,7 +131,6 @@ DENSITES = {"xxxhdpi": 6, "xxhdpi": 5, "xhdpi": 4, "hdpi": 3, "mdpi": 2, "nodpi"
 def adaptative(apk, xmls):
     """Icône adaptative (fond + premier plan en images) : assemblée en PNG arrondi de 144 px. Premier plan dessiné en vecteur : pas d'icône."""
     if not xmls: return ""
-    from PIL import Image, ImageDraw
     fichiers, couleurs, cle = {}, {}, None
     for l in subprocess.run([aapt2(), "dump", "resources", apk], capture_output=True, text=True).stdout.splitlines():
         m = re.match(r"\s*resource (0x[0-9a-f]+) ", l)
@@ -148,24 +147,87 @@ def adaptative(apk, xmls):
             m = re.search(r":(?:drawable|src)\(0x[0-9a-f]+\)=@(0x[0-9a-f]+)", l)
             if m: r.setdefault(el, int(m[1], 16))
         return r
-    def image(i, z, prof=0):
+    def arbre(chemin):
+        """Arbre d'un XML compilé : [(profondeur, élément, {attribut: valeur})]."""
+        r = []
+        for l in subprocess.run([aapt2(), "dump", "xmltree", "--file", chemin, apk], capture_output=True, text=True).stdout.splitlines():
+            m = re.match(r"(\s*)E: (\S+)", l)
+            if m: r.append((len(m[1]), m[2], {})); continue
+            m = re.match(r'\s*A: (?:\S*:)?([A-Za-z]+)\(0x[0-9a-f]+\)=("[^"]*"|\S+)', l)
+            if m and r: v = m[2]; r[-1][2][m[1]] = v[1:-1] if v.startswith('"') else v
+        return r
+    def couleur(v, z):
+        if not v: return None
+        if v.startswith("@0x"):
+            i = int(v[1:], 16)
+            if i in couleurs: return "#" + couleurs[i]
+            c = max(fichiers.get(i, []), default=None)
+            if c and c[1].endswith(".xml"):
+                for _, el, at in arbre(c[1]):
+                    for k in ("startColor", "color", "centerColor"):
+                        if k in at: return couleur(at[k], z)
+            return None
+        return "#" + v[1:] if v.startswith("#") else None
+    def peinture(v, z):
+        c = couleur(v, z)
+        if not c: return "none", 1.0
+        h = c[1:]; h = h if len(h) == 8 else "ff" + h[-6:]
+        return "#" + h[2:], int(h[:2], 16) / 255
+    def num(v, d=0.0):
+        try: return float(re.sub(r"[a-z%]+$", "", v))
+        except Exception: return d
+    def svg_vecteur(chemin, z):
+        t = arbre(chemin)
+        if not t or t[0][1] != "vector": return None
+        vw, vh = num(t[0][2].get("viewportWidth", "108")), num(t[0][2].get("viewportHeight", "108")); o, pile = [], []
+        for prof, el, at in t[1:]:
+            while pile and pile[-1] >= prof: o.append("</g>"); pile.pop()
+            if el == "group":
+                px, py = num(at.get("pivotX", "0")), num(at.get("pivotY", "0"))
+                o.append(f'<g transform="translate({num(at.get("translateX","0"))+px},{num(at.get("translateY","0"))+py}) rotate({num(at.get("rotation","0"))}) scale({num(at.get("scaleX","1"),1)},{num(at.get("scaleY","1"),1)}) translate({-px},{-py})">'); pile.append(prof)
+            elif el == "clip-path" and at.get("pathData"):
+                n = f"c{len(o)}"; o.append(f'<clipPath id="{n}"><path d="{esc(at["pathData"])}"/></clipPath><g clip-path="url(#{n})">'); pile.append(prof - 1)
+            elif el == "path" and at.get("pathData"):
+                f, fa = peinture(at.get("fillColor"), z); k, ka = peinture(at.get("strokeColor"), z)
+                fa *= num(at.get("fillAlpha", "1"), 1); ka *= num(at.get("strokeAlpha", "1"), 1)
+                regle = "evenodd" if at.get("fillType") in ("1", "evenOdd") else "nonzero"
+                o.append(f'<path d="{esc(at["pathData"])}" fill="{f}" fill-opacity="{fa:.3f}" fill-rule="{regle}" stroke="{k}" stroke-opacity="{ka:.3f}" stroke-width="{num(at.get("strokeWidth","0"))}"/>')
+        o += ["</g>"] * len(pile)
+        return vw, vh, "".join(o)
+    def calque(i, z, prof=0):
+        """(« couleur », valeur), (« image », data:...) ou (« svg », (vw, vh, contenu))."""
         if i is None: return None
-        if i in couleurs: return couleurs[i]
+        if i in couleurs: return ("couleur", "#" + couleurs[i][-6:])
         c = max(fichiers.get(i, []), default=None)
         if not c: return None
         if c[1].endswith(".xml"):
+            v = svg_vecteur(c[1], z)
+            if v: return ("svg", v)
             if prof > 1: return None
-            r = refs(c[1]); return image(next(iter(r.values()), None), z, prof + 1)
-        return Image.open(__import__("io").BytesIO(z.read(c[1]))).convert("RGBA")
+            r = refs(c[1]); return calque(next(iter(r.values()), None), z, prof + 1)
+        b = z.read(c[1]); return ("image", ("data:image/webp;base64," if c[1].endswith(".webp") else "data:image/png;base64,") + base64.b64encode(b).decode())
+    def dessin(x):
+        if not x: return ""
+        if x[0] == "couleur": return f'<rect width="108" height="108" fill="{x[1]}"/>'
+        if x[0] == "image": return f'<image width="108" height="108" href="{x[1]}" preserveAspectRatio="xMidYMid slice"/>'
+        vw, vh, c = x[1]; return f'<svg width="108" height="108" viewBox="0 0 {vw} {vh}">{c}</svg>'
     with zipfile.ZipFile(apk) as z:
-        r = refs(xmls[0]); fg = image(r.get("foreground"), z); bg = image(r.get("background"), z)
-        if not isinstance(fg, Image.Image): print("icône : premier plan en vecteur"); return ""
-        S = max(fg.size); fond = Image.new("RGBA", (S, S), "#" + bg[-6:] if isinstance(bg, str) else (255, 255, 255, 255))
-        if isinstance(bg, Image.Image): fond = bg.resize((S, S))
-        fond.alpha_composite(fg.resize((S, S)))
-        k = S * 18 // 108; ic = fond.crop((k, k, S - k, S - k)).resize((144, 144), Image.LANCZOS)
-        masque = Image.new("L", (144, 144), 0); ImageDraw.Draw(masque).rounded_rectangle((0, 0, 143, 143), 32, fill=255); ic.putalpha(masque)
-        o = __import__("io").BytesIO(); ic.save(o, "PNG"); return "data:image/png;base64," + base64.b64encode(o.getvalue()).decode()
+        r = refs(xmls[0]); fg = calque(r.get("foreground"), z); bg = calque(r.get("background"), z) or ("couleur", "#ffffff")
+        if not fg: return ""
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="18 18 72 72"><clipPath id="arrondi"><rect x="18" y="18" width="72" height="72" rx="16"/></clipPath><g clip-path="url(#arrondi)">{dessin(bg)}{dessin(fg)}</g></svg>'
+    png = raster(svg)
+    return "data:image/png;base64," + base64.b64encode(png).decode() if png else ""
+
+
+def esc(t): return t.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+
+
+def raster(svg):
+    try:
+        import cairosvg; return cairosvg.svg2png(bytestring=svg.encode(), output_width=144, output_height=144)
+    except Exception as e: print("cairosvg :", e)
+    try: return subprocess.run(["rsvg-convert", "-w", "144", "-h", "144"], input=svg.encode(), capture_output=True, check=True).stdout
+    except Exception as e: print("rsvg-convert :", e); return b""
 
 
 def triple(tag, code):
@@ -204,7 +266,7 @@ def principal():
                 if not versions: continue
                 der = versions[0]; x = apk_de(der); dig = (x.get("digest") or "").removeprefix("sha256:")
                 a = avant.get(d)
-                if a and a.get("icv") == 2 and a["tag"] == der["tag_name"] and a["taille"] == x["size"] and all(c["f"] in deposes for c in a["c"].values()):
+                if a and a.get("icv") == 3 and a["tag"] == der["tag_name"] and a["taille"] == x["size"] and all(c["f"] in deposes for c in a["c"].values()):
                     catalogue.append(a); garder.update(c["f"] for c in a["c"].values()); continue
                 nv = os.path.join(dossier, "nouveau.apk"); telecharger(x["browser_download_url"], nv)
                 s = sha(nv)
@@ -212,7 +274,7 @@ def principal():
                 f = fiche(nv)
                 if not f: continue
                 a = {"d": d, "p": f["p"], "n": f["n"] or dep["name"].replace("-", " "), "tag": der["tag_name"], "v": f["vn"], "code": f["code"], "triple": triple(der["tag_name"], f["code"]),
-                     "url": x["browser_download_url"], "taille": x["size"], "sha": s, "ic": f["ic"], "notes": (der.get("body") or "")[:400], "c": {}, "icv": 2}
+                     "url": x["browser_download_url"], "taille": x["size"], "sha": s, "ic": f["ic"], "notes": (der.get("body") or "")[:400], "c": {}, "icv": 3}
                 print(d, "icône", "oui" if f["ic"] else "non")
                 for v in versions[1:ANCIENNES + 1]:
                     try:

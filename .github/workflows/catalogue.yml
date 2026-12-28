@@ -26,5 +26,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pip install -q --break-system-packages pillow || pip install -q pillow || true
+          pip install -q --break-system-packages cairosvg || pip install -q cairosvg || true
           python3 outils/correctifs/correctifs.py || true

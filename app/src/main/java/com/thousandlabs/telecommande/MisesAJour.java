@@ -39,7 +39,7 @@ final class MisesAJour {
     static final class Appli {
         final String p, d; String n; boolean triple;
         long code = -1, nouveau; String version = "", nouvelle = "", lien = "", empreinte = "", etat = "", msg = "", icone = "", notes = "", correctif = ""; long taille, tc; int pc;
-        JSONObject cat; String installe = ""; long installeQuand = -1;
+        JSONObject cat; String installe = "", iconeIns = ""; long installeQuand = -1, iconeQuand = -1;
         Appli(String p, String n, String d, boolean t) { this.p = p.indexOf('.') < 0 ? "com.thousandlabs." + p : p; this.n = n; this.d = d; triple = t; }
         boolean dispo() { return !lien.isEmpty() && nouveau > code; }
     }
@@ -79,6 +79,15 @@ final class MisesAJour {
             finally { h.disconnect(); }
         } catch (Exception e) { }
     }
+    /** Icône d'une appli installée, telle qu'Android la dessine (gardée tant que l'appli n'a pas changé). */
+    private static String iconeInstallee(Context c, Appli a) {
+        try { PackageManager pm = c.getPackageManager(); long q = pm.getPackageInfo(a.p, 0).lastUpdateTime; if (q == a.iconeQuand) return a.iconeIns;
+            android.graphics.drawable.Drawable d = pm.getApplicationIcon(a.p); android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas k = new android.graphics.Canvas(b); d.setBounds(0, 0, 144, 144); d.draw(k);
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); b.recycle();
+            a.iconeIns = "data:image/png;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP); a.iconeQuand = q; return a.iconeIns; }
+        catch (Exception e) { return a.icone; }
+    }
     /** Empreinte de l'APK installé, gardée tant que l'appli n'a pas changé. */
     private static String installeSha(Context c, Appli a) {
         try { android.content.pm.ApplicationInfo i = c.getPackageManager().getApplicationInfo(a.p, 0); long q = c.getPackageManager().getPackageInfo(a.p, 0).lastUpdateTime;
@@ -94,7 +103,7 @@ final class MisesAJour {
     static synchronized String etat(Context c) {
         catLire(c);
         try {
-            JSONArray l = new JSONArray(); for (Appli a : LISTE) { installee(c, a); l.put(new JSONObject().put("p", a.p).put("n", a.n).put("ins", a.code >= 0).put("v", a.version).put("nv", a.nouvelle).put("maj", a.dispo()).put("t", a.correctif.isEmpty() ? a.taille : a.tc).put("tc", a.taille).put("c", !a.correctif.isEmpty()).put("ic", a.icone).put("no", a.notes).put("d", a.d).put("e", a.etat).put("m", a.msg).put("pc", a.pc)); }
+            JSONArray l = new JSONArray(); for (Appli a : LISTE) { installee(c, a); l.put(new JSONObject().put("p", a.p).put("n", a.n).put("ins", a.code >= 0).put("v", a.version).put("nv", a.nouvelle).put("maj", a.dispo()).put("t", a.correctif.isEmpty() ? a.taille : a.tc).put("tc", a.taille).put("c", !a.correctif.isEmpty()).put("ic", a.code >= 0 ? iconeInstallee(c, a) : a.icone).put("no", a.notes).put("d", a.d).put("e", a.etat).put("m", a.msg).put("pc", a.pc)); }
             return new JSONObject().put("l", l).put("occupe", OCCUPE.get()).put("cherche", cherche).put("quand", verifie).put("err", erreur).toString();
         } catch (Exception e) { return "{\"l\":[]}"; }
     }
