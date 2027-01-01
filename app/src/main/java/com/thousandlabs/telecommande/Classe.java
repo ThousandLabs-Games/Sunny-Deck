@@ -109,6 +109,7 @@ final class Classe implements Http.Traiteur, Http.Flux {
 
     synchronized Uri recu(int id) { for (Doc d : recus) if (d.id == id) return d.uri; return null; }
 
+    synchronized boolean sondageOuvert() { return choix.length > 0; }
     synchronized String etat() {
         try {
             JSONObject o = new JSONObject().put("on", http != null); if (http == null) return o.toString();

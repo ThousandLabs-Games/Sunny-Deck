@@ -35,6 +35,8 @@ final class Commande implements Lien.Secrets {
     public void retenir(String id, String nom, byte[] s) { try { prefs().edit().putString("e" + id, new JSONObject().put("n", nom).put("h", lieu).put("s", android.util.Base64.encodeToString(s, 2)).toString()).apply(); } catch (JSONException e) { /* impossible */ } }
     private String lieu = "";
 
+    /** Un écran est-il relié, par Wi-Fi ou par Bluetooth ? */
+    boolean relie() { return lien != null || bt != null && bt.connecte(); }
     String etat() {
         try {
             JSONObject o = new JSONObject(), b = new JSONObject(); b.put("dispo", bt != null); if (bt != null) { boolean p = permis(); b.put("perm", p).put("allume", p && bt.allume()).put("pret", bt.pret()).put("err", bt.err).put("etat", bt.etat).put("azerty", bt.azerty); if (p) { b.put("nom", bt.nom()).put("lie", bt.ecran()); JSONArray l = new JSONArray(); for (String[] d : bt.connus()) l.put(new JSONObject().put("a", d[0]).put("n", d[1])); b.put("connus", l); } }

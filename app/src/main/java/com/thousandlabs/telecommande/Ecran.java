@@ -161,7 +161,7 @@ final class Ecran {
     }
     private final Map<Integer, String> modes = new HashMap<>();
     private void pret(Fichier f, Pages p, String mode) {
-        synchronized (this) { if (!fichiers.contains(f)) { if (p != null) p.fermer(); if (f.copie != null) f.copie.delete(); return; } f.pages = p; f.n = p == null ? 1 : p.n; f.etat = "ok"; modes.put(f.id, mode == null ? "page" : mode); if (courant == null) { montrer(f); return; } } change(false);
+        synchronized (this) { if (!fichiers.contains(f)) { if (p != null) p.fermer(); if (f.copie != null) f.copie.delete(); return; } f.pages = p; f.n = p == null ? 1 : p.n; f.etat = "ok"; modes.put(f.id, mode == null ? "page" : mode); if (courant == null || f.id == voulu) { voulu = -1; montrer(f); return; } } change(false);
     }
     private synchronized void montrer(Fichier f) { courant = f; vue = new Vue(); String m = modes.get(f.id); if (m != null) vue.mode = m.equals("lecture") && f.lecture == null && !f.media() ? "large" : m; pos = dur = 0; joue = f.media() && !masque; reprise = f.media(); mediaErr = ""; saut++; pointeur = null; if (!autoDirect()) change(true); }
     /** Une vidéo destinée à la page d'une télé Samsung passe par le lecteur de la télé, quand elle l'accepte. Vrai si c'est parti. */
@@ -390,4 +390,16 @@ final class Ecran {
     /** Adresse à ouvrir dans un navigateur, vide si rien n'est en marche. */
     synchronized String adresse() { List<InetAddress> l = adresses(); return !actif || l.isEmpty() ? "" : "http://" + l.get(0).getHostAddress() + ":" + port + "/"; }
     boolean actif() { return actif; }
+
+    /* ---- Pour la porte d'Atlas ---- */
+    private int voulu = -1;
+    /** Ajoute un document et le montre dès qu'il est prêt. Rend son numéro, ou -1. */
+    synchronized int projeter(Uri u) { int n = fichiers.size(); ajouter(u); if (fichiers.size() == n) return -1; voulu = fichiers.get(n).id; return voulu; }
+    synchronized int ecrans() { int n = tele != null ? 1 : 0; long m = System.currentTimeMillis(); for (Client k : clients) if (k.etat == 1 && m - k.vu < 50000 && (tele == null || !k.ip.equals(tele.hote))) n++; return actif ? n : 0; }
+    synchronized JSONObject document(int id) throws JSONException { Fichier f = trouver(id); JSONObject o = new JSONObject().put("ok", f != null).put("etat", f == null ? "erreur" : f.etat).put("err", f == null ? "retiré de la liste" : f.err).put("ecrans", ecrans()); if (tele != null) o.put("nom", tele.nom); else for (Client k : clients) if (k.etat == 1) o.put("nom", k.nom); return o; }
+    synchronized JSONObject resume() throws JSONException { JSONObject o = new JSONObject().put("on", actif).put("ecrans", ecrans()).put("vv", vv); Fichier f = courant; if (f == null) return o.put("doc", false).put("media", false); return o.put("doc", f.doc() || f.type.equals("blanc")).put("media", f.media()).put("page", origine(f, vue) + 1).put("pages", f.n).put("np", f.n); }
+    synchronized int son() { return volume < 0 ? 30 : volume; }
+    synchronized void zoomer(float k) { if (courant == null || !courant.doc()) return; Vue n = vue.copie(); n.z = k <= 0 ? 1 : borne(n.z * k, 1, 6); if (k <= 0) { n.x = .5f; n.y = 0; } vue = n; change(true); }
+    /** Lancé par Atlas pendant que l'appli était fermée, l'affichage n'a pas pu garder le téléphone éveillé : on le fait à l'ouverture. */
+    void veiller(Context x) { if (actif) try { x.startForegroundService(new Intent(x, EcranService.class)); } catch (Exception e) { /* déjà en marche */ } }
 }

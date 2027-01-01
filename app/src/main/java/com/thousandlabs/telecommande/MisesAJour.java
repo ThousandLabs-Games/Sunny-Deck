@@ -48,7 +48,8 @@ final class MisesAJour {
         new Appli("ohara", "Ohara", "ThousandLabs-Games/Ohara", false), new Appli("allblue", "All Blue", "ThousandLabs/All-Blue", false),
         new Appli("tonedial", "Tone Dial", "ThousandLabs/Tone-Dial", false), new Appli("willofd", "Will of D", "ThousandLabs-Games/Will-of-D", true),
         new Appli("rioponeglyph", "Rio Poneglyph", "ThousandLabs-Games/Rio-Poneglyph", true), new Appli("admin", "Thousand Admin", "ThousandLabs/Thousand-Admin", false),
-        new Appli("dlock", "D-Lock", "ThousandLabs/D-Lock", false), new Appli("sunnydeck", "Sunny Deck", "ThousandLabs-Games/Sunny-Deck", false) });
+        new Appli("dlock", "D-Lock", "ThousandLabs/D-Lock", false), new Appli("atlas", "Atlas", "ThousandLabs-Games/Atlas-Telechargement", false),
+        new Appli("sunnydeck", "Sunny Deck", "ThousandLabs-Games/Sunny-Deck", false) });
 
     /** Catalogue et correctifs préparés par .github/workflows/catalogue.yml (outils/correctifs). Les applis publiées plus tard s'y ajoutent seules. */
     static final String CORRECTIFS = "https://github.com/ThousandLabs-Games/Sunny-Deck/releases/download/correctifs/";
@@ -126,7 +127,7 @@ final class MisesAJour {
     private static final class Limite extends Exception { }
 
     private static void lire(Context c, Appli a) throws Exception {
-        a.correctif = ""; a.tc = 0;
+        a.correctif = ""; a.tc = 0; if (a.cat != null && a.cat.optBoolean("racine")) { racine(c, a); return; }
         HttpURLConnection h = ouvrir("https://api.github.com/repos/" + a.d + "/releases/latest");
         try {
             int r = h.getResponseCode(); if (r == 404) { a.lien = ""; return; } if (r == 403 || r == 429) throw new Limite(); if (r != 200) throw new java.io.IOException("HTTP " + r);
@@ -137,10 +138,19 @@ final class MisesAJour {
             JSONObject k = a.cat; if (k == null || a.lien.isEmpty() || !k.optString("tag").equals(o.optString("tag_name")) || !k.optString("url").equals(a.lien)) return;
             if (a.empreinte.isEmpty()) a.empreinte = k.optString("sha"); if (!a.empreinte.equalsIgnoreCase(k.optString("sha"))) return;
             if (k.optLong("code") > 0) a.nouveau = k.optLong("code");
-            if (a.code < 0 || a.nouveau <= a.code) return; JSONObject cs = k.optJSONObject("c"); String s = installeSha(c, a); if (cs == null || s.isEmpty()) return;
-            JSONObject y = cs.optJSONObject(s); String nom = y == null ? "" : y.optString("f");
-            if (nom.matches("[A-Za-z0-9._-]+\\.sdp")) { a.correctif = CORRECTIFS + nom; a.tc = y.optLong("t"); }
+            petit(c, a, k);
         } finally { h.disconnect(); }
+    }
+    private static void petit(Context c, Appli a, JSONObject k) {
+        if (a.code < 0 || a.nouveau <= a.code) return; JSONObject cs = k.optJSONObject("c"); String s = installeSha(c, a); if (cs == null || s.isEmpty()) return;
+        JSONObject y = cs.optJSONObject(s); String nom = y == null ? "" : y.optString("f");
+        if (nom.matches("[A-Za-z0-9._-]+\\.sdp")) { a.correctif = CORRECTIFS + nom; a.tc = y.optLong("t"); }
+    }
+    /** Appli dont l'APK est posé à la racine de son dépôt, sans « version » GitHub (Atlas). Le catalogue donne un lien figé sur un envoi précis, et l'empreinte est obligatoire. */
+    private static void racine(Context c, Appli a) {
+        JSONObject k = a.cat; a.lien = ""; String u = k.optString("url"), s = k.optString("sha"); long code = k.optLong("code");
+        if (!u.matches("https://raw\\.githubusercontent\\.com/" + java.util.regex.Pattern.quote(a.d) + "/[0-9a-f]{40}/[A-Za-z0-9_-]+\\.apk") || !s.matches("[0-9a-f]{64}") || code <= 0) return;
+        a.lien = u; a.empreinte = s; a.nouveau = code; a.nouvelle = k.optString("v"); a.taille = k.optLong("taille"); petit(c, a, k);
     }
     /** « v1.12.0 » donne 11200 (triple) ; « v3.0.7 » donne 7. */
     static long code(String tag, boolean triple) {
@@ -195,6 +205,7 @@ final class MisesAJour {
     private static void controler(Context c, Appli a, File f) throws Refus {
         PackageManager pm = c.getPackageManager(); PackageInfo i = pm.getPackageArchiveInfo(f.getPath(), Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : 0);
         if (i == null || !a.p.equals(i.packageName)) throw new Refus("Le fichier publié n’est pas " + a.n + ". Rien n’a été installé.");
+        if (a.p.equals(Porte.ATLAS) && Build.VERSION.SDK_INT >= 28 && !Porte.estAtlas(i)) throw new Refus("Ce fichier n’est pas signé par Thousand Labs. Rien n’a été installé.");
         if (a.code < 0 || Build.VERSION.SDK_INT < 28 || i.signingInfo == null) return;
         Signature[] s = i.signingInfo.getApkContentsSigners(); if (s == null || s.length == 0) return;
         for (Signature x : s) if (pm.hasSigningCertificate(a.p, x.toByteArray(), PackageManager.CERT_INPUT_RAW_X509)) return;

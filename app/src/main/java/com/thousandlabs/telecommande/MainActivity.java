@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); intention = i; }
     /** Fichiers envoyés par le menu Partager d'une autre appli, ou retour depuis la notification. */
     private void recevoir() {
+        String d = Porte.page; if (!d.isEmpty()) { Porte.page = ""; intention = null; Ecran.UN.veiller(this); notifications(); String[] z = d.split("\\|", -1); js("window.atlasPage&&atlasPage(" + JSONObject.quote(z[0]) + "," + JSONObject.quote(z.length > 1 ? z[1] : "") + ")"); return; }
         Intent i = intention; intention = null; if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return; java.util.ArrayList<Uri> l = new java.util.ArrayList<>();
         try { if (Intent.ACTION_SEND.equals(i.getAction())) l.add((Uri) i.getParcelableExtra(Intent.EXTRA_STREAM)); else if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) { java.util.ArrayList<Uri> z = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (z != null) l.addAll(z); } else if (!"ecran".equals(i.getStringExtra("onglet"))) return; } catch (RuntimeException e) { return; }
         montrer(l); js("window.ecOuvrir&&ecOuvrir()");
@@ -165,6 +166,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void clAjouter(boolean ordi) { clOrdi = ordi; try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 9); } catch (Exception e) { js("dire('Aucun gestionnaire de fichiers')"); } }
         @JavascriptInterface public void clOuvrir(int id) { Uri u = Classe.UN.recu(id); if (u == null || !"content".equals(u.getScheme())) { js("dire('Ouvrez le dossier Téléchargements, puis Sunny Deck')"); return; } try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, getContentResolver().getType(u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception e) { js("dire('Aucune appli ne sait ouvrir ce fichier')"); } }
         @JavascriptInterface public void donnees(final int periode, final boolean wifi, final int debut) { DONNEES.execute(new Runnable() { public void run() { js("donRecu(" + JSONObject.quote(Donnees.lire(getApplicationContext(), periode, wifi, debut)) + ")"); } }); }
+        /** La porte d'Atlas, fermée ou ouverte par l'utilisateur. */
+        @JavascriptInterface public boolean porteLire() { return Porte.ouverte(MainActivity.this); }
+        @JavascriptInterface public void porteEcrire(boolean b) { Porte.ouvrir(MainActivity.this, b); }
         @JavascriptInterface public void donReglage() { try { startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); } catch (Exception e) { js("dire('Réglages introuvables')"); } }
         @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
     }

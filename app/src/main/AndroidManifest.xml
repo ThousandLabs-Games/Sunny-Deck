@@ -25,6 +25,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <queries>
+        <package android:name="com.thousandlabs.atlas" />
         <package android:name="com.thousandlabs.ohara" />
         <package android:name="com.thousandlabs.allblue" />
         <package android:name="com.thousandlabs.tonedial" />
@@ -46,6 +47,8 @@
         </activity>
         <!-- Réception sur un tableau : inactif tant que l'utilisateur ne l'active pas lui-même dans les réglages d'accessibilité -->
         <service android:name=".Cible" android:exported="false" android:label="Sunny Deck, réception" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/cible" /></service>
+        <!-- Porte de l'assistant Atlas : l'appelant est reconnu à son certificat dans Porte.java, tous les autres sont refusés -->
+        <provider android:name=".Porte" android:authorities="com.thousandlabs.sunnydeck.porte" android:exported="true" android:grantUriPermissions="false" tools:ignore="ExportedContentProvider" />
         <service android:name=".EcranService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <receiver android:name=".MisesAJour$Recepteur" android:exported="false" />
         <receiver android:name=".Programmes" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /></intent-filter></receiver>

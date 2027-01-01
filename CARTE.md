@@ -16,6 +16,7 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Exécuter une commande ou une séquence | Moteur.java | |
 | Programmes horaires | Programmes.java | |
 | Bibliothèque et mises à jour des applis | MisesAJour.java, assets/appli.js | `LISTE` (applis connues d'avance), `catalogue`, `V.applis` ; une nouvelle appli publiée s'ajoute seule par le catalogue |
+| Porte d'Atlas (commandes venues de l'assistant) | Porte.java (`call`, une méthode par action) ; assets/appli.js `atlasPage` ; côté Atlas : Porte.kt et cerveau/Sunny.kt | vérifie l'empreinte du certificat ; toute valeur est bornée ; réponse JSON dans `r` |
 | Catalogue et correctifs (petites mises à jour) | outils/correctifs/correctifs.py, .github/workflows/catalogue.yml ; côté téléphone Correctif.java | version GitHub `correctifs` (préversion, jamais « latest ») |
 | Grand écran : session, fichiers, ordres, écrans autorisés | Ecran.java | `ordre`, `servir`, `preparer` |
 | Grand écran : dessin des pages, cadrage | Pages.java | `placer`, `vue` |
@@ -66,6 +67,7 @@ Guide (`G`, dont « Nouveautés »), README, texte de version dans `.github/work
 - Envoi direct automatique : `autoDirect` et `quitterDirect` (Ecran.java), réservé à un seul écran Samsung connecté par sa page ; un refus ramène au navigateur.
 - Réception : sans types d'événements dans res/xml/cible.xml, Android ne dit pas quel champ est actif et le texte ne s'écrit pas. `uiautomator` coupe le service pendant un essai.
 - Correctifs : le nouvel APK est reconstruit à l'octet près puis contrôlé par son empreinte ; en cas d'écart, téléchargement complet. `python3 outils/correctifs/correctifs.py essai ANCIEN.apk NOUVEAU.apk`, puis `java Correctif.java` (sans la ligne package) pour l'essayer sans téléphone.
+- Atlas n'a pas de « version » GitHub : son APK est à la racine d'Atlas-Telechargement (`RACINES` dans correctifs.py, `racine` dans MisesAJour.java). Le catalogue fige le lien sur un envoi et l'empreinte est obligatoire.
 - Le travail du catalogue ne doit jamais échouer (pas d'e-mail d'échec) : toute erreur est écrite dans le journal.
 - `applicationId` reste `com.thousandlabs.sunnydeck` et la clé de signature ne change jamais.
 

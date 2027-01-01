@@ -20,6 +20,7 @@ ICI = "ThousandLabs-Games/Sunny-Deck"
 ETIQUETTE = "correctifs"
 ANCIENNES = 3          # correctifs depuis les 3 versions précédentes
 GAIN_MINI = 0.7        # un correctif plus gros que 70 % de l'APK ne sert à rien
+RACINES = {"ThousandLabs-Games/Atlas-Telechargement": "Atlas.apk"}  # applis sans « version » GitHub : l'APK est à la racine du dépôt
 
 
 # ---------- Correctifs ----------
@@ -241,6 +242,23 @@ def apk_de(version):
     return None
 
 
+def racine(d, fichier):
+    """Les envois d'un APK posé à la racine, présentés comme des versions. Le lien vise un envoi précis : il ne change plus."""
+    r = []
+    for c in api(f"repos/{d}/commits?path={fichier}&per_page={ANCIENNES + 1}"):
+        u = f"https://raw.githubusercontent.com/{d}/{c['sha']}/{fichier}"
+        r.append({"tag_name": c["sha"][:12], "draft": False, "prerelease": False, "body": "", "racine": True, "assets": [{"name": fichier, "browser_download_url": u}]})
+    return r
+
+
+def nouveautes(d, commit):
+    try:
+        q = urllib.request.Request(f"https://raw.githubusercontent.com/{d}/{commit}/README.md", headers={"User-Agent": "Sunny-Deck"})
+        with urllib.request.urlopen(q, timeout=60) as r: t = r.read(200000).decode("utf8", "replace")
+        m = re.search(r"## Nouveautés\s+### [^\n]+\n(.*?)(?=\n###|\n## |\nEmpreinte|\Z)", t, re.S); return re.sub(r"^- ", "", m[1].strip(), flags=re.M) if m else ""
+    except Exception as e: print("nouveautés :", e); return ""
+
+
 def principal():
     dossier = tempfile.mkdtemp()
     if gh("release", "view", ETIQUETTE).returncode:
@@ -262,19 +280,21 @@ def principal():
             d = dep["full_name"]
             if dep.get("archived"): continue
             try:
-                versions = [v for v in api(f"repos/{d}/releases?per_page={ANCIENNES + 3}") if not v["draft"] and not v["prerelease"] and apk_de(v)]
+                versions = racine(d, RACINES[d]) if d in RACINES else [v for v in api(f"repos/{d}/releases?per_page={ANCIENNES + 3}") if not v["draft"] and not v["prerelease"] and apk_de(v)]
                 if not versions: continue
                 der = versions[0]; x = apk_de(der); dig = (x.get("digest") or "").removeprefix("sha256:")
                 a = avant.get(d)
-                if a and a.get("icv") == 3 and a["tag"] == der["tag_name"] and a["taille"] == x["size"] and all(c["f"] in deposes for c in a["c"].values()):
+                if a and a.get("icv") == 3 and a["tag"] == der["tag_name"] and a["taille"] == x.get("size", a["taille"]) and all(c["f"] in deposes for c in a["c"].values()):
                     catalogue.append(a); garder.update(c["f"] for c in a["c"].values()); continue
                 nv = os.path.join(dossier, "nouveau.apk"); telecharger(x["browser_download_url"], nv)
-                s = sha(nv)
+                s = sha(nv); x["size"] = os.path.getsize(nv)
+                if d in RACINES: der["body"] = nouveautes(d, x["browser_download_url"].split("/")[5])
                 if dig and dig != s: print(d, "empreinte différente, ignoré"); continue
                 f = fiche(nv)
                 if not f: continue
                 a = {"d": d, "p": f["p"], "n": f["n"] or dep["name"].replace("-", " "), "tag": der["tag_name"], "v": f["vn"], "code": f["code"], "triple": triple(der["tag_name"], f["code"]),
                      "url": x["browser_download_url"], "taille": x["size"], "sha": s, "ic": f["ic"], "notes": (der.get("body") or "")[:400], "c": {}, "icv": 3}
+                if d in RACINES: a["racine"] = True
                 print(d, "icône", "oui" if f["ic"] else "non")
                 for v in versions[1:ANCIENNES + 1]:
                     try:
