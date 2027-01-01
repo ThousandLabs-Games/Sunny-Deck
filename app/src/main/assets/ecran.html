@@ -89,6 +89,7 @@ function dessiner(){
  if(E.pt){$('pt').hidden=false;$('pt').style.left=E.pt[0]*100+'%';$('pt').style.top=E.pt[1]*100+'%'}else $('pt').hidden=true;
  if(doc()){arreterMedia();image()}else media();
  if(cle()!==dessiner.c){dessiner.c=cle();tracer()}
+ dessin();
  var c=$('cu');if(E.cu){if(!c.firstChild)c.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 3l6.5 17 2.6-7.4L20.5 10z"/></svg>';c.hidden=false;c.style.left=(E.cu[0]*100)+'%';c.style.top=(E.cu[1]*100)+'%';if(E.cu[1]>.75)reveiller()}else c.hidden=true;
  barre();if(!$('cote').hidden)cote()}
 function cle(){return doc()?[E.item,E.page,E.mode,E.z,E.x,E.y].join('/'):''}
@@ -142,8 +143,24 @@ function reveiller(){$('barre').className='';clearTimeout(cache);cache=setTimeou
 /* crayon */
 var T=$('toile'),X=T.getContext('2d');
 function taille(){T.width=innerWidth;T.height=innerHeight;tracer();if(E.t&&doc())image()}
-function trait(l){if(l.s!=null){var z=Math.round(T.height*.05),q=l.s.split('\n');X.fillStyle=l.c;X.font='600 '+z+'px Roboto,Arial,sans-serif';X.textBaseline='top';for(var k=0;k<q.length;k++)X.fillText(q[k],l.x*T.width,l.y*T.height+k*z*1.25);return}if(!l.p.length)return;X.strokeStyle=l.c;X.lineWidth=Math.max(3,innerHeight*.006);X.lineCap=X.lineJoin='round';X.beginPath();X.moveTo(l.p[0][0]*T.width,l.p[0][1]*T.height);for(var i=0;i<l.p.length;i++)X.lineTo(l.p[i][0]*T.width+.01,l.p[i][1]*T.height);X.stroke()}
-function tracer(){X.clearRect(0,0,T.width,T.height);var l=traits[cle()]||[];for(var i=0;i<l.length;i++)trait(l[i])}
+function trait(l){if(l.s!=null){var z=Math.round(T.height*.05),q=[],g=l.s.split('\n');X.fillStyle=l.c;X.font='600 '+z+'px Roboto,Arial,sans-serif';X.textBaseline='top';X.textAlign='left';for(var u=0;u<g.length;u++){var mo=g[u].split(' '),li='';for(var w=0;w<mo.length;w++){var es=li?li+' '+mo[w]:mo[w];if(li&&X.measureText(es).width>T.width*(.97-l.x)){q.push(li);li=mo[w]}else li=es}q.push(li)}for(var k=0;k<q.length;k++)X.fillText(q[k],l.x*T.width,l.y*T.height+k*z*1.25);return}if(!l.p.length)return;X.strokeStyle=l.c;X.lineWidth=Math.max(3,innerHeight*.006);X.lineCap=X.lineJoin='round';X.beginPath();X.moveTo(l.p[0][0]*T.width,l.p[0][1]*T.height);for(var i=0;i<l.p.length;i++)X.lineTo(l.p[i][0]*T.width+.01,l.p[i][1]*T.height);X.stroke()}
+function tracer(){X.clearRect(0,0,T.width,T.height);for(var d=0;d<dF.length&&d<=dI;d++)if(d<dI)dTrait(dF[d]);else if(dP>0)dTrait(dF[d],dP);var l=traits[cle()]||[];for(var i=0;i<l.length;i++)trait(l[i])}
+/* dessins envoyés par Atlas : tracés peu à peu, comme à la main. dF : les éléments ; dI : celui en cours ; dP : où il en est (points ou lettres) */
+var dN=0,dF=[],dI=0,dP=0,dT=null,dV=1,dK='';
+function dCadre(){var h=Math.min(T.height*.98,T.width*.98/1.6),w=h*1.6;return[(T.width-w)/2,(T.height-h)/2,w,h]}
+function dTrait(l,n,d){var f=dCadre(),x,y,i,z,p=l.p;if(l.s!=null){z=l.z*f[3];X.font='600 '+z+'px Roboto,Arial,sans-serif';var m=X.measureText(l.s).width,a=l.w*f[2];if(m>a){z=z*a/m;m=a;X.font='600 '+z+'px Roboto,Arial,sans-serif'}X.fillStyle=l.c;X.textBaseline='middle';x=f[0]+l.x*f[2];if(!l.g)x-=m/2;y=f[1]+l.y*f[3];if(d){X.save();X.beginPath();X.rect(x+X.measureText(l.s.slice(0,d)).width,y-z,T.width,z*2);X.clip()}X.textAlign='left';X.fillText(n==null?l.s:l.s.slice(0,n),x,y);if(d)X.restore();return}
+ var fin=n==null||n*2>=p.length;n=fin?p.length/2:n;X.strokeStyle=l.c;X.lineWidth=Math.max(1.5,l.e*f[3]);X.lineCap=X.lineJoin='round';
+ if(fin&&l.f&&p.length>4){X.beginPath();for(i=0;i<p.length;i+=2)X.lineTo(f[0]+p[i]*f[2],f[1]+p[i+1]*f[3]);X.fillStyle=l.f;X.fill();d=0}
+ X.beginPath();i=Math.max(0,(d||0)-1)*2;X.moveTo(f[0]+p[i]*f[2],f[1]+p[i+1]*f[3]);for(;i<n*2;i+=2)X.lineTo(f[0]+p[i]*f[2]+.01,f[1]+p[i+1]*f[3]);X.stroke()}
+function dVite(l){return l.s!=null?l.s.length:l.p.length/2}
+function dLong(l){if(l.s!=null)return l.s.length*.022;for(var i=2,r=0;i<l.p.length;i+=2)r+=Math.sqrt(Math.pow((l.p[i]-l.p[i-2])*1.6,2)+Math.pow(l.p[i+1]-l.p[i-1],2));return r+.03}
+function dPas(){dT=null;if(dI>=dF.length)return;var reste=dV*.033,l,k,a;while(reste>0&&dI<dF.length){l=dF[dI];k=dVite(l);a=dLong(l);var n=Math.min(k,Math.max(Math.floor(dP)+1,Math.ceil(dP+reste/a*k))),u=(n-dP)/k*a;dTrait(l,n,Math.floor(dP));reste-=u;dP=n;if(dP>=k){dI++;dP=0}}dT=setTimeout(dPas,33)}
+function dessin(){var n=E.dn||0;if(n===dN||dessin.q)return;if(!n){dN=0;dF=[];dI=dP=0;clearTimeout(dT);dT=null;tracer();return}dessin.q=1;req('GET','/dessin?n='+n,null,function(t){dessin.q=0;var r;try{r=JSON.parse(t)}catch(e){return}
+  var av={},i,ici=cle(),l=r.l,vieux=dK===ici?dF:[];for(i=0;i<vieux.length&&i<dI;i++)av[JSON.stringify(vieux[i])]=1;
+  /* ce qui n'a pas changé au début du dessin reste ; la suite se trace. Un dessin qu'on retrouve n'est pas retracé */
+  for(i=0;i<l.length&&(av[JSON.stringify(l[i])]||dessin.vus[r.n]);i++);
+  dN=r.n;dessin.vus[r.n]=1;dK=ici;clearTimeout(dT);dT=null;dF=l;dI=i;dP=0;var s=0;for(;i<l.length;i++)s+=dLong(l[i]);dV=Math.max(1.1,s/(vieux.length?4:9));tracer();dPas();if((E.dn||0)!==dN)dessin()},function(){dessin.q=0;setTimeout(dessin,900)})}
+dessin.vus={};
 /* pavé tactile du téléphone */
 function gestes(){if(E.g==null)return;var l=E.ge||[];if(vuG<0){vuG=E.g;return}for(var i=0;i<l.length;i++)if(l[i].n>vuG){vuG=l[i].n;try{gesteDe(l[i])}catch(e){}}}
 function gesteDe(g){var k=cle(),L;if(g.t=='clic'){if(E.chef)cliquer(g.x*innerWidth,g.y*innerHeight);return}if(!E.t||!doc())return;L=traits[k]=traits[k]||[];

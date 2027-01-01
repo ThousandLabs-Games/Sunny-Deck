@@ -86,12 +86,14 @@ public class Porte extends ContentProvider {
             case "sequence": { final String s = id(b, "id"); if (Memoire.trouver(Memoire.liste(Memoire.lire(c), "sequences"), s) == null) return non("Cette séquence n’existe plus.", false); return rendu(moteur(new Callable<String>() { public String call() throws Exception { return Moteur.executer(c, new JSONObject().put("s", s), 0); } }, 6), ""); }
             case "programme": { String s = id(b, "id"); boolean on = v(b, "on", 1).equals("1"); synchronized (Memoire.class) { JSONObject m = Memoire.lire(c), p = Memoire.trouver(Memoire.liste(m, "programmes"), s); if (p == null) return non("Ce programme n’existe plus.", false); p.put("on", on); Memoire.ecrire(c, m.toString()); } Programmes.planifier(c, 0); signaler(); return oui(""); }
             case "ecran": return ecran(c, b);
-            case "document": { String u = v(b, "uri", 2000); Uri x = Uri.parse(u); String h = x.getAuthority(); if (!"content".equals(x.getScheme()) || h == null || h.startsWith("com.thousandlabs.")) return non("Ce document n’est pas lisible.", false);
+            case "document": { String u = v(b, "uri", 2000); Uri x = Uri.parse(u); String h = x.getAuthority(); if (!"content".equals(x.getScheme()) || h == null || h.startsWith("com.thousandlabs.") && !h.equals("com.thousandlabs.allblue.fichiers")) return non("Ce document n’est pas lisible.", false);
                 try { c.getContentResolver().openFileDescriptor(x, "r").close(); } catch (Exception e) { return non("Ce document n’est pas accessible.", false); } String e = Ecran.UN.demarrer(c); if (!e.isEmpty()) return non(e, false); int i = Ecran.UN.projeter(x); if (i < 0) return non("Trop de fichiers sont déjà ouverts.", false); page = "ecran|"; return oui("").put("id", i).put("ouvrir", true); }
             case "document_etat": return Ecran.UN.document(n(b, "id", 0, Integer.MAX_VALUE, -1));
             case "chrono": { String o = v(b, "o", 6); if (!o.matches("c|m|pause|lance|zero|ajout|stop|t[012]")) return non("Ordre inconnu.", false); boolean neuf = o.matches("c|m"); if (neuf) { String e = Ecran.UN.demarrer(c); if (!e.isEmpty()) return non(e, false); } else if (!Ecran.UN.actif()) return non("Aucun chrono n’est affiché.", false);
                 ordre("chrono", "o", o, "d", String.valueOf(n(b, "d", -359999, 359999, 0))); if (neuf) page = "chrono|"; return oui(neuf && Ecran.UN.ecrans() == 0 ? "Chrono lancé, mais aucun écran n’est connecté. Choisis-le dans l’onglet Écran." : ""); }
             case "controle": return controle(c, b);
+            case "dessin": return dessin(c, b);
+            case "rouvrir": return Ecran.UN.actif() && Ecran.UN.rouvrir(n(b, "id", 0, Integer.MAX_VALUE, -1), n(b, "page", 0, 9999, 0), v(b, "m", 8)) ? oui("") : non("Ce document n’est plus ouvert dans Sunny Deck.", false);
             case "classe": return classe(c, b);
             case "donnees": return donnees(c, n(b, "p", 0, 3, 2));
             default: return non("Sunny Deck ne connaît pas cette action.", false);
@@ -106,7 +108,7 @@ public class Porte extends ContentProvider {
     private static JSONObject etat(Context c) throws JSONException {
         JSONObject m = Memoire.lire(c); JSONArray a = new JSONArray(), l = Memoire.liste(m, "appareils");
         for (int i = 0; i < l.length() && i < 60; i++) { JSONObject x = l.optJSONObject(i); if (x == null) continue; JSONObject t = x.optJSONObject("t"); a.put(new JSONObject().put("id", x.optString("id")).put("nom", x.optString("nom")).put("cat", x.optString("cat")).put("clim", x.has("clim")).put("touches", t == null || t.names() == null ? new JSONArray() : t.names())); }
-        JSONObject e = Ecran.UN.resume(); return new JSONObject().put("ok", true).put("v", 1).put("appareils", a).put("sequences", noms(m, "sequences")).put("programmes", noms(m, "programmes")).put("listes", noms(m, "listes")).put("ecran", e).put("controle", Commande.UN.ouvrir(c).relie()).put("sondage", Classe.UN.sondageOuvert()).put("ir", Infra.disponible(c));
+        JSONObject e = Ecran.UN.resume(); if (e.optBoolean("on")) e.put("vue", Ecran.UN.ou()[1]).put("mode", Ecran.UN.modeIci()); return new JSONObject().put("ok", true).put("v", 2).put("appareils", a).put("sequences", noms(m, "sequences")).put("programmes", noms(m, "programmes")).put("listes", noms(m, "listes")).put("ecran", e).put("controle", Commande.UN.ouvrir(c).relie()).put("sondage", Classe.UN.sondageOuvert()).put("ir", Infra.disponible(c));
     }
     private static JSONArray noms(JSONObject m, String k) throws JSONException { JSONArray r = new JSONArray(), l = Memoire.liste(m, k); for (int i = 0; i < l.length() && i < 60; i++) { JSONObject x = l.optJSONObject(i); if (x == null) continue; JSONObject p = x.optJSONObject("pas"); String n = x.optString("nom"); r.put(new JSONObject().put("id", x.optString("id")).put("nom", n.isEmpty() && p != null ? p.optString("nom") : n)); } return r; }
 
@@ -133,14 +135,36 @@ public class Porte extends ContentProvider {
     /* ---- Grand écran ---- */
     private static void ordre(String a, String... kv) throws IOException { Http.Requete q = new Http.Requete(); q.params.put("a", a); for (int i = 0; i + 1 < kv.length; i += 2) q.params.put(kv[i], kv[i + 1]); Ecran.UN.ordre(q, true); }
     private static int ligne;
+    /** Un dessin d'Atlas : une liste de traits et de textes courts, relue et réécrite ici. Rien d'autre qu'un nombre borné, une couleur ou un texte ne passe. */
+    private static JSONObject dessin(Context c, Bundle b) throws Exception {
+        String o = v(b, "o", 8); if (!o.matches("blanc|ici|effacer")) return non("Ordre inconnu.", false);
+        if (o.equals("effacer")) { if (!Ecran.UN.actif() || !Ecran.UN.dessiner("[]")) return non("Aucun dessin n’est affiché.", false); return oui(""); }
+        String brut; try { brut = b.getString("l"); } catch (RuntimeException e) { brut = null; } if (brut == null || brut.length() > 200000) return non("Ce dessin est trop grand.", false);
+        JSONArray l = new JSONArray(brut), r = new JSONArray(); int pts = 0; if (l.length() == 0 || l.length() > 400) return non("Ce dessin n’est pas lisible.", false);
+        for (int i = 0; i < l.length(); i++) {
+            JSONObject x = l.getJSONObject(i), y = new JSONObject(); String k = x.optString("c"); if (!k.matches("#[0-9A-Fa-f]{6}")) k = "#22304A"; y.put("c", k);
+            if (x.has("s")) { String t = x.getString("s").replaceAll("[\\x00-\\x1F\\x7F]", " "); y.put("s", t.length() > 120 ? t.substring(0, 120) : t).put("x", part(x, "x")).put("y", part(x, "y")).put("z", Math.max(.01, Math.min(.2, part(x, "z")))).put("w", Math.max(.02, part(x, "w"))); if (x.optInt("g") == 1) y.put("g", 1); }
+            else { JSONArray p = x.getJSONArray("p"), q = new JSONArray(); pts += p.length(); if (p.length() < 2 || p.length() % 2 != 0 || pts > 30000) return non("Ce dessin n’est pas lisible.", false); for (int j = 0; j < p.length(); j++) { double d = p.getDouble(j); q.put(Math.max(0, Math.min(1, Double.isNaN(d) ? 0 : d))); } y.put("p", q).put("e", Math.max(.001, Math.min(.05, part(x, "e")))); String f = x.optString("f"); if (f.matches("#[0-9A-Fa-f]{6}")) y.put("f", f); }
+            r.put(y);
+        }
+        String e = Ecran.UN.demarrer(c); if (!e.isEmpty()) return non(e, false); JSONObject av = Ecran.UN.resume();
+        if (!av.optBoolean("doc") || o.equals("blanc") && !av.optBoolean("blanc")) { Ecran.UN.blanc(); ligne = 0; } else if (o.equals("blanc") && v(b, "n", 1).equals("1") && av.optBoolean("dessin")) { Ecran.UN.blanc(); ligne = 0; }
+        if (!Ecran.UN.dessiner(r.toString())) return non("Le dessin n’a pas pu s’afficher.", false); boolean vide = Ecran.UN.ecrans() == 0; if (vide) page = "ecran|";
+        return oui(vide ? "Le dessin est prêt, mais aucun écran n’est connecté. Choisis le tableau dans l’onglet Écran." : "").put("ouvrir", vide).put("id", Ecran.UN.ou()[0]);
+    }
+    private static double part(JSONObject x, String k) { double d = x.optDouble(k, 0); return Double.isNaN(d) ? 0 : Math.max(0, Math.min(1, d)); }
     private static JSONObject ecran(Context c, Bundle b) throws Exception {
         String o = v(b, "o", 12); if (o.equals("blanc")) { String e = Ecran.UN.demarrer(c); if (!e.isEmpty()) return non(e, false); Ecran.UN.blanc(); page = "ecran|"; ligne = 0; return oui(Ecran.UN.ecrans() == 0 ? "Tableau blanc prêt, mais aucun écran n’est connecté." : "").put("ouvrir", Ecran.UN.ecrans() == 0); }
+        // écrire suppose une page : s'il n'y en a pas, une page blanche s'ouvre
+        if (o.equals("texte") && !Ecran.UN.resume().optBoolean("doc")) { String e = Ecran.UN.demarrer(c); if (!e.isEmpty()) return non(e, false); Ecran.UN.blanc(); ligne = 0; }
         if (!Ecran.UN.actif()) return non("Rien n’est affiché sur le grand écran.", false);
         JSONObject av = Ecran.UN.resume(); boolean doc = av.optBoolean("doc"), media = av.optBoolean("media");
         switch (o) {
             case "arreter": Ecran.UN.arreter(); return oui("");
             case "masquer": ordre("masquer", "m", "1"); return oui(""); case "montrer": ordre("masquer", "m", "0"); return oui("");
-            case "suivant": case "precedent": { ordre(o); JSONObject ap = Ecran.UN.resume(); if (doc && av.optInt("vv") == ap.optInt("vv")) return non(o.equals("suivant") ? "C’était la dernière page." : "C’est déjà la première page.", false); return oui(ap.optInt("pages") > 1 ? "Page " + ap.optInt("page") + " sur " + ap.optInt("pages") + "." : ""); }
+            case "annuler": ordre("geste", "t", "annuler"); return oui("");
+            case "effacer": ordre("geste", "t", "effacer"); Ecran.UN.dessiner("[]"); ligne = 0; return oui("");
+            case "suivant": case "precedent": { for (int i = 0, k = n(b, "n", 1, 30, 1); i < k; i++) ordre(o); JSONObject ap = Ecran.UN.resume(); if (doc && av.optInt("vv") == ap.optInt("vv")) return non(o.equals("suivant") ? "C’était la dernière page." : "C’est déjà la première page.", false); return oui(ap.optInt("pages") > 1 ? "Page " + ap.optInt("page") + " sur " + ap.optInt("pages") + "." : ""); }
             case "page": { if (!doc) return non("Ce qui est affiché n’a pas de pages.", false); int n = n(b, "n", 1, 9999, 1), max = av.optInt("np", 1); ordre("page", "n", String.valueOf(Math.min(n, max))); return oui(n > max && n < 9999 ? "Il n’y a que " + max + " pages. Je montre la dernière." : "Page " + Math.min(n, max) + "."); }
             case "zoom": case "dezoom": if (!doc) return non("Seul un document peut être agrandi.", false); Ecran.UN.zoomer(o.equals("zoom") ? 1.5f : 0); return oui("");
             case "mode": { String m = v(b, "m", 8); if (!m.matches("page|large|deux|lecture") || !doc) return non("Cet affichage n’est pas possible ici.", false); ordre("mode", "m", m); return oui(""); }

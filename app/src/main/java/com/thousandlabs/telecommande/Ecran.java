@@ -80,7 +80,7 @@ final class Ecran {
         final Upnp.Tele t; final Context x; ExecutorService ft;
         synchronized (this) {
             if (!actif) return; actif = false; x = c; t = tele; tele = null; teleErr = teleEtat = ""; http.arreter(); prepa.shutdownNow(); avance.shutdownNow(); ronde.shutdownNow(); ft = filTele;
-            final List<Fichier> l = new ArrayList<>(fichiers); fichiers.clear(); clients.clear(); refuses.clear(); trouves = new ArrayList<>(); courant = null; vue = new Vue(); joue = false; pos = dur = 0; masque = reprise = false; mediaErr = ""; directIp = null; auto = autoNon = false; pointeur = curseur = null; gestes.clear(); cache.clear(); aspect = 16 / 9f; volume = -1; v++; vv++; notifyAll(); delier();
+            final List<Fichier> l = new ArrayList<>(fichiers); fichiers.clear(); clients.clear(); refuses.clear(); trouves = new ArrayList<>(); courant = null; vue = new Vue(); joue = false; pos = dur = 0; masque = reprise = false; mediaErr = ""; directIp = null; auto = autoNon = false; pointeur = curseur = null; gestes.clear(); dessins.clear(); cache.clear(); aspect = 16 / 9f; volume = -1; v++; vv++; notifyAll(); delier();
             new Thread(new Runnable() { public void run() { synchronized (rendu) { for (Fichier f : l) fermer(f); if (!actif) vider(new File(x.getCacheDir(), "ecran")); } } }).start();
         }
         if (t != null) ft.execute(new Runnable() { public void run() { try { t.arreter(); } catch (IOException e) { /* télé déjà éteinte */ } } }); ft.shutdown();
@@ -241,6 +241,19 @@ final class Ecran {
             if (a.equals("volume")) { volume = (int) borne(q.nombre("n", 50), 0, 100); final int n = volume; surTele(new Ordre() { public void faire(Upnp.Tele z) throws IOException { z.volume(n); } }); change(false); }
         }
     }
+    /* ---- Dessins tracés par Atlas : gardés ici, page par page, pour revenir après un rechargement ou un autre document ---- */
+    private static final int DESSINS = 40; private int dessinN; private final Map<String, String[]> dessins = new java.util.LinkedHashMap<>();
+    /** Fichier, page et cadrage : la même clé que sur la page du grand écran (cle). */
+    private String cleDessin() { return courant == null ? "" : courant.id + "/" + (vue.page + 1) + "/" + vue.mode + "/" + vue.z + "/" + vue.x + "/" + vue.y; }
+    /** « l » : une liste de traits déjà vérifiée par la porte. Vide : le dessin de cette page est effacé. */
+    synchronized boolean dessiner(String l) { if (!actif || courant == null || courant.media()) return false; String k = cleDessin(); dessins.remove(k); dessins.put(k, new String[]{String.valueOf(++dessinN), l}); while (dessins.size() > DESSINS) dessins.remove(dessins.keySet().iterator().next()); change(false); return true; }
+    synchronized boolean dessinIci() { String[] d = dessins.get(cleDessin()); return d != null && d[1].length() > 2; }
+    /** Rouvre un fichier déjà envoyé, à la page demandée. Faux : il n'est plus dans la liste. */
+    synchronized boolean rouvrir(int id, int page, String mode) { Fichier f = trouver(id); if (f == null || !f.etat.equals("ok")) return false; if (f != courant) montrer(f); if (f.doc()) { if (mode.matches("page|large|deux|lecture") && !(mode.equals("lecture") && f.lecture == null)) vue.mode = mode; int n = f.source(vue).n; vue.page = Math.max(0, Math.min(n - 1, page)); vue.z = 1; vue.x = .5f; vue.y = 0; change(true); } return true; }
+    /** Numéro du fichier affiché, et où l'on en est dedans : de quoi y revenir exactement. */
+    synchronized int[] ou() { return courant == null ? new int[]{-1, 0} : new int[]{courant.id, vue.page}; }
+    synchronized String modeIci() { return vue.mode; }
+
     /** Pavé tactile du téléphone : curseur, clics, traits et textes, rejoués dans l'ordre par la page du grand écran. */
     private void geste(Http.Requete q) {
         String t = q.p("t"); if (!t.matches("curseur|clic|debut|trait|fin|texte|annuler|effacer|cacher")) return; float x = borne(q.nombre("x", .5), 0, 1), y = borne(q.nombre("y", .5), 0, 1);
@@ -317,6 +330,7 @@ final class Ecran {
         if (u.startsWith("/logo/")) { String n = u.substring(6); if (!n.matches("equipe|appli|pirate")) { r.texte(404, "text/plain", ""); return; } ByteArrayOutputStream o = new ByteArrayOutputStream(); try (InputStream i = c.getAssets().open("logos/" + n + ".png")) { byte[] b = new byte[8192]; int z; while ((z = i.read(b)) > 0) o.write(b, 0, z); } r.entete("Cache-Control", "max-age=86400"); r.envoyer(200, "image/png", o.toByteArray()); return; }
         if (u.equals("/vue")) { Fichier f; Vue a; synchronized (this) { f = courant; a = vue; } if (f == null || f.media()) return; int l = (int) borne(q.nombre("l", 1920), 320, 2560), h = (int) borne(q.nombre("h", 1080), 240, 2560); if ((long) l * h > 4100000) { double e = Math.sqrt(4100000.0 / l / h); l *= e; h *= e; } byte[] b = image(f, a, l, h); r.entete("Cache-Control", "no-store"); r.envoyer(200, "image/jpeg", b); preparerSuite(l, h); return; }
         if (u.startsWith("/m/")) { Fichier f; synchronized (this) { f = trouver(entier(u.substring(3))); } if (f != null && f.media() && f.etat.equals("ok")) media(f, q, r); return; }
+        if (u.equals("/dessin")) { String[] d; synchronized (this) { d = dessins.get(cleDessin()); } r.entete("Cache-Control", "no-store"); r.texte(200, "application/json", d == null ? "{\"n\":0,\"l\":[]}" : "{\"n\":" + d[0] + ",\"l\":" + d[1] + "}"); return; }
         if (u.equals("/ordre") && q.methode.equals("POST") && q.h("x-sunny").equals("1")) { ordre(q, false); r.texte(200, "text/plain", ""); return; }
         if (u.equals("/rapport") && q.methode.equals("POST") && q.h("x-sunny").equals("1")) { synchronized (this) { if (tele == null && courant != null && courant.media() && courant.id == (int) q.nombre("id", -1) && (int) q.nombre("s", -1) == saut) { String z = q.p("err"); if (z.matches("format|lent|reseau")) mediaErr = z; else { mediaErr = ""; pos = q.nombre("t", pos); posA = System.currentTimeMillis(); dur = q.nombre("d", dur); } } } prevenir(); r.texte(200, "text/plain", ""); return; }
     }
@@ -349,7 +363,7 @@ final class Ecran {
         return o.put("item", courant.id).put("t", courant.type).put("n", courant.nom).put("page", vue.page + 1).put("pages", courant.doc() ? courant.source(vue).n : 1).put("pr", origine(courant, vue) + 1).put("np", courant.n).put("mode", vue.mode).put("z", vue.z).put("x", vue.x).put("y", vue.y).put("joue", joue).put("pos", pos).put("dur", dur).put("saut", saut).put("vol", volume);
     }
     private String pourEcran(Client k, int vu) { try { if (tele != null && k.ip.equals(tele.hote)) return new JSONObject().put("v", v).put("g", geste).put("direct", true).put("liste", new JSONArray()).toString(); // la même télé reçoit déjà le fichier sans passer par sa page
-        JSONObject o = commun().put("g", geste).put("jm", k.lecteur); Client chef = null; long m = System.currentTimeMillis(); for (Client z : clients) if (z.etat == 1 && m - z.vu < 50000 && chef == null) chef = z; o.put("chef", chef == k); if (curseur != null) o.put("cu", new JSONArray().put(curseur[0]).put(curseur[1])); if (vu >= 0 && vu < geste) { JSONArray l = new JSONArray(); for (JSONObject z : gestes) if (z.optInt("n") > vu) l.put(z); o.put("ge", l); } if (pointeur != null) o.put("pt", new JSONArray().put(pointeur[0]).put(pointeur[1])); return o.toString(); } catch (JSONException e) { return "{\"v\":" + v + "}"; } }
+        JSONObject o = commun().put("g", geste).put("jm", k.lecteur); Client chef = null; long m = System.currentTimeMillis(); for (Client z : clients) if (z.etat == 1 && m - z.vu < 50000 && chef == null) chef = z; o.put("chef", chef == k); if (curseur != null) o.put("cu", new JSONArray().put(curseur[0]).put(curseur[1])); if (vu >= 0 && vu < geste) { JSONArray l = new JSONArray(); for (JSONObject z : gestes) if (z.optInt("n") > vu) l.put(z); o.put("ge", l); } String[] ds = dessins.get(cleDessin()); o.put("dn", ds == null ? 0 : Integer.parseInt(ds[0])); if (pointeur != null) o.put("pt", new JSONArray().put(pointeur[0]).put(pointeur[1])); return o.toString(); } catch (JSONException e) { return "{\"v\":" + v + "}"; } }
     synchronized String etat() {
         try {
             JSONObject o = commun().put("on", actif); if (!actif) return o.toString(); if (courant != null && courant.notes != null) { int p = origine(courant, vue); o.put("no", p < courant.notes.length ? courant.notes[p] : ""); } JSONArray ad = new JSONArray(), at = new JSONArray(), ok = new JSONArray(), tr = new JSONArray(); for (InetAddress a : adresses()) ad.put(a.getHostAddress() + ":" + port); long m = System.currentTimeMillis();
@@ -397,7 +411,7 @@ final class Ecran {
     synchronized int projeter(Uri u) { int n = fichiers.size(); ajouter(u); if (fichiers.size() == n) return -1; voulu = fichiers.get(n).id; return voulu; }
     synchronized int ecrans() { int n = tele != null ? 1 : 0; long m = System.currentTimeMillis(); for (Client k : clients) if (k.etat == 1 && m - k.vu < 50000 && (tele == null || !k.ip.equals(tele.hote))) n++; return actif ? n : 0; }
     synchronized JSONObject document(int id) throws JSONException { Fichier f = trouver(id); JSONObject o = new JSONObject().put("ok", f != null).put("etat", f == null ? "erreur" : f.etat).put("err", f == null ? "retiré de la liste" : f.err).put("ecrans", ecrans()); if (tele != null) o.put("nom", tele.nom); else for (Client k : clients) if (k.etat == 1) o.put("nom", k.nom); return o; }
-    synchronized JSONObject resume() throws JSONException { JSONObject o = new JSONObject().put("on", actif).put("ecrans", ecrans()).put("vv", vv); Fichier f = courant; if (f == null) return o.put("doc", false).put("media", false); return o.put("doc", f.doc() || f.type.equals("blanc")).put("media", f.media()).put("page", origine(f, vue) + 1).put("pages", f.n).put("np", f.n); }
+    synchronized JSONObject resume() throws JSONException { JSONObject o = new JSONObject().put("on", actif).put("ecrans", ecrans()).put("vv", vv); Fichier f = courant; if (f == null) return o.put("doc", false).put("media", false); return o.put("doc", f.doc() || f.type.equals("blanc")).put("media", f.media()).put("page", origine(f, vue) + 1).put("pages", f.n).put("np", f.n).put("id", f.id).put("blanc", f.type.equals("blanc")).put("dessin", dessinIci()); }
     synchronized int son() { return volume < 0 ? 30 : volume; }
     synchronized void zoomer(float k) { if (courant == null || !courant.doc()) return; Vue n = vue.copie(); n.z = k <= 0 ? 1 : borne(n.z * k, 1, 6); if (k <= 0) { n.x = .5f; n.y = 0; } vue = n; change(true); }
     /** Lancé par Atlas pendant que l'appli était fermée, l'affichage n'a pas pu garder le téléphone éveillé : on le fait à l'ouverture. */

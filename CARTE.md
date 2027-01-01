@@ -17,6 +17,7 @@ Page locale dans une WebView (`app/src/main/assets`), pont Java, moteur infrarou
 | Programmes horaires | Programmes.java | |
 | Bibliothèque et mises à jour des applis | MisesAJour.java, assets/appli.js | `LISTE` (applis connues d'avance), `catalogue`, `V.applis` ; une nouvelle appli publiée s'ajoute seule par le catalogue |
 | Porte d'Atlas (commandes venues de l'assistant) | Porte.java (`call`, une méthode par action) ; assets/appli.js `atlasPage` ; côté Atlas : Porte.kt et cerveau/Sunny.kt | vérifie l'empreinte du certificat ; toute valeur est bornée ; réponse JSON dans `r` |
+| Dessins d'Atlas au tableau | Porte.java `dessin` (vérifie chaque trait) ; Ecran.java `dessiner`, `cleDessin`, route `/dessin` ; assets/ecran.html `dessin`, `dTrait`, `dPas` | feuille de 1,6 sur 1, points entre 0 et 1 ; `dn` dans l'état dit qu'un dessin a changé |
 | Catalogue et correctifs (petites mises à jour) | outils/correctifs/correctifs.py, .github/workflows/catalogue.yml ; côté téléphone Correctif.java | version GitHub `correctifs` (préversion, jamais « latest ») |
 | Grand écran : session, fichiers, ordres, écrans autorisés | Ecran.java | `ordre`, `servir`, `preparer` |
 | Grand écran : dessin des pages, cadrage | Pages.java | `placer`, `vue` |

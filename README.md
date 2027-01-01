@@ -12,7 +12,7 @@ Télécommande infrarouge universelle et boîte à outils de classe pour Android
 - **Télés Samsung par Wi-Fi** (2016 et après) : toutes les touches sans viser, et ouverture de la page grand écran sans adresse à taper.
 - **Classe** : fichiers partagés aux élèves par QR code, sondage en direct avec résultats sur le grand écran, quiz chronométré avec classement, questions anonymes des élèves, tirage au sort (noms, groupes, nombres), appel avec relevé à partager.
 - **Outils** : transfert de fichiers entre le téléphone et un ordinateur par Wi-Fi, données consommées par chaque appli.
-- **Commandes d'Atlas** : l'assistant de Thousand Labs, [Atlas](https://github.com/ThousandLabs-Games/Atlas-Telechargement), commande la clim, la télé, le grand écran, le minuteur, la classe et l'ordinateur. La porte vérifie sa signature, n'accepte que des actions connues, et se ferme avec un interrupteur.
+- **Commandes d'Atlas** : l'assistant de Thousand Labs, [Atlas](https://github.com/ThousandLabs-Games/Atlas-Telechargement), commande la clim, la télé, le grand écran, le minuteur, la classe et l'ordinateur. La porte vérifie sa signature, n'accepte que des actions connues, et se ferme avec un interrupteur. Depuis la 3.11, Atlas dessine aussi sur la page du grand écran : objets et schémas de cours, tracés peu à peu.
 - **Import** de fichiers `.ir` (format Flipper Zero) et sauvegarde des réglages.
 
 Télécharger : [SunnyDeck.apk](https://github.com/ThousandLabs-Games/Sunny-Deck/releases/latest/download/SunnyDeck.apk) · Site : https://thousandlabs-games.github.io
